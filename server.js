@@ -38,8 +38,11 @@ async function requireUser(req, res, next) {
     req.userId = payload.sub;
     next();
   } catch (error) {
-    console.error("Falha ao validar sessão:", error.message);
-    return res.status(401).json({ error: "Sessão inválida ou expirada." });
+    console.error("Falha ao validar sessão:", error.code || error.name, error.message);
+    return res.status(401).json({
+      error: "Sessão inválida ou expirada.",
+      detail: error.code || error.name || "AUTH_ERROR"
+    });
   }
 }
 
