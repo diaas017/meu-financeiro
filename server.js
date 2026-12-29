@@ -1,6 +1,6 @@
 import express from "express";
 import pg from "pg";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify, decodeJwt } from "jose";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -38,10 +38,25 @@ async function requireUser(req, res, next) {
     req.userId = payload.sub;
     next();
   } catch (error) {
-    console.error("Falha ao validar sessão:", error.code || error.name, error.message);
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+    let tokenInfo = {};
+    try {
+      const claims = decodeJwt(token);
+      tokenInfo = {
+        issuerRecebido: claims.iss || null,
+        issuerEsperado: authBaseUrl,
+        expiracao: claims.exp || null,
+        audiencia: claims.aud || null,
+        claimComErro: error.claim || null,
+        motivo: error.reason || null
+      };
+    } catch {}
+    console.error("Falha ao validar sessão:", error.code || error.name, error.message, tokenInfo);
     return res.status(401).json({
       error: "Sessão inválida ou expirada.",
-      detail: error.code || error.name || "AUTH_ERROR"
+      detail: error.code || error.name || "AUTH_ERROR",
+      claim: error.claim || null
     });
   }
 }
