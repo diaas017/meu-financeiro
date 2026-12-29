@@ -1181,7 +1181,53 @@
       URL.revokeObjectURL(url);
       showToast('Dados exportados');
     }
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
 
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    try {
+      const backup = JSON.parse(reader.result);
+
+      if (
+        !backup ||
+        !Array.isArray(backup.ganhos) ||
+        !Array.isArray(backup.despesas) ||
+        !backup.profile ||
+        typeof backup.profile !== 'object'
+      ) {
+        showToast('Arquivo de backup inválido');
+        return;
+      }
+
+      if (!confirm('Restaurar este backup? Os dados atuais serão substituídos.')) {
+        event.target.value = '';
+        return;
+      }
+
+      state = {
+        ...state,
+        ganhos: backup.ganhos,
+        despesas: backup.despesas,
+        profile: backup.profile,
+        currentMonth: Number.isInteger(backup.currentMonth) ? backup.currentMonth : state.currentMonth,
+        currentYear: Number.isInteger(backup.currentYear) ? backup.currentYear : state.currentYear
+      };
+
+      saveData();
+      renderAll();
+      showToast('Backup restaurado com sucesso');
+    } catch (error) {
+      showToast('Não foi possível ler o backup');
+    } finally {
+      event.target.value = '';
+    }
+  };
+
+  reader.readAsText(file);
+}
     function clearAllData() {
       if (!confirm('Isso apagará TODOS os dados. Continuar?')) return;
       localStorage.removeItem(STORAGE_KEY);
