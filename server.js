@@ -30,7 +30,7 @@ async function requireUser(req, res, next) {
     const token = header.startsWith("Bearer ") ? header.slice(7) : "";
     if (!token) return res.status(401).json({ error: "Faça login para continuar." });
 
-    const { payload } = await jwtVerify(token, JWKS);
+    const { payload } = await jwtVerify(token, JWKS, { issuer: authBaseUrl });
     if (!payload.sub || typeof payload.sub !== "string") {
       return res.status(401).json({ error: "Sessão inválida." });
     }
@@ -86,6 +86,6 @@ app.put("/api/data", requireUser, async (req, res) => {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.static(__dirname));
-app.get("*", (_req, res) => res.sendFile(path.join(__dirname, "index.html")));
+app.use((_req, res) => res.sendFile(path.join(__dirname, "index.html")));
 
 app.listen(port, () => console.log(`Meu Financeiro ativo na porta ${port}`));
