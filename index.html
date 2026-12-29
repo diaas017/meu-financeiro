@@ -549,7 +549,7 @@
     <div class="profile-header">
       <div class="avatar" id="avatarInitial">B</div>
       <div class="profile-name" id="profileName">Bruno</div>
-      <div class="profile-email" id="profileEmail">bruno@email.com</div>
+      <div class="profile-email" id="profileEmail"></div>
     </div>
     <section class="auth-card" id="authPanel">
       <div id="authSignedOut">
@@ -999,7 +999,8 @@
 
     function renderProfile() {
       document.getElementById('profileName').textContent = state.profile.name;
-      document.getElementById('profileEmail').textContent = state.profile.email;
+      const signedInUser = window.currentAuthUser || null;
+      document.getElementById('profileEmail').textContent = signedInUser?.email || state.profile.email || '';
       document.getElementById('avatarInitial').textContent = (state.profile.name || 'U')[0].toUpperCase();
     }
 
