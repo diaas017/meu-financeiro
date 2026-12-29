@@ -554,6 +554,17 @@
         <span>Exportar dados</span>
         <span>›</span>
       </div>
+     <label class="settings-item" for="backupFile">
+  <span>Restaurar backup</span>
+  <span>›</span>
+</label>
+<input
+  type="file"
+  id="backupFile"
+  accept=".json,application/json"
+  style="display:none"
+  onchange="importData(event)"
+/>
       <div class="settings-item" onclick="clearAllData()">
         <span style="color:var(--danger)">Limpar todos os dados</span>
         <span>›</span>
