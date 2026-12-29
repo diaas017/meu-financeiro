@@ -635,18 +635,34 @@
     };
 
     // ===================== STORAGE =====================
-    function loadData() {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        try {
-          state = { ...state, ...JSON.parse(raw) };
-        } catch(e) {}
-      } else {
-        state.ganhos = SAMPLE.ganhos;
-        state.despesas = SAMPLE.despesas;
-        saveData();
-      }
+   function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+
+    if (raw) {
+      const saved = JSON.parse(raw);
+
+      state = {
+        ...state,
+        ...saved,
+        ganhos: Array.isArray(saved.ganhos) ? saved.ganhos : [],
+        despesas: Array.isArray(saved.despesas) ? saved.despesas : [],
+        profile: {
+          name: saved.profile?.name || 'Bruno',
+          email: saved.profile?.email || 'bruno@email.com'
+        }
+      };
+    } else {
+      state.ganhos = SAMPLE.ganhos;
+      state.despesas = SAMPLE.despesas;
+      saveData();
     }
+  } catch (error) {
+    console.error('Erro ao carregar dados:', error);
+    state.ganhos = [];
+    state.despesas = [];
+  }
+}
 
     function saveData() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
