@@ -448,6 +448,14 @@
     }
     .settings-item span { font-weight: 500; }
 
+    .auth-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+    .auth-card h3 { font-size: 1rem; margin-bottom: 8px; }
+    .auth-help { color: var(--text-muted); font-size: .82rem; line-height: 1.45; margin-bottom: 12px; }
+    .auth-input { width: 100%; padding: 12px; margin: 6px 0; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 1rem; }
+    .auth-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .auth-actions .btn { width: 100%; }
+    .auth-status { color: var(--success); font-size: .82rem; margin-top: 8px; }
+
     /* Badge */
     .badge {
       display: inline-block;
@@ -543,6 +551,26 @@
       <div class="profile-name" id="profileName">Bruno</div>
       <div class="profile-email" id="profileEmail">bruno@email.com</div>
     </div>
+    <section class="auth-card" id="authPanel">
+      <div id="authSignedOut">
+        <h3>Entrar e sincronizar dados</h3>
+        <p class="auth-help">Entre na sua conta para salvar ganhos e despesas na nuvem e acessar em outros dispositivos.</p>
+        <input class="auth-input" id="authEmail" type="email" autocomplete="email" placeholder="Seu e-mail" />
+        <input class="auth-input" id="authPassword" type="password" autocomplete="current-password" placeholder="Senha" />
+        <div class="auth-actions">
+          <button class="btn btn-primary" onclick="signInWithEmail()">Entrar</button>
+          <button class="btn btn-ghost" onclick="signUpWithEmail()">Criar conta</button>
+        </div>
+        <button class="btn btn-ghost" style="width:100%;margin-top:8px;border:1px solid var(--border)" onclick="signInWithGoogle()">Continuar com Google</button>
+        <p class="auth-help" style="margin:10px 0 0">Google depende da configuração OAuth no Neon. Apple e telefone ainda não estão habilitados.</p>
+      </div>
+      <div id="authSignedIn" style="display:none">
+        <h3 id="authAccountName">Conta conectada</h3>
+        <p class="auth-help" id="authAccountEmail"></p>
+        <p class="auth-status" id="cloudSyncStatus">Sincronização ativa</p>
+        <button class="btn btn-ghost" style="width:100%;margin-top:8px;border:1px solid var(--border)" onclick="signOutAccount()">Sair da conta</button>
+      </div>
+    </section>
     <div class="settings-list">
       <div class="settings-item" onclick="editProfile()">
         <span>Editar perfil</span>
@@ -674,6 +702,7 @@
         currentMonth: state.currentMonth,
         currentYear: state.currentYear
       }));
+      if (currentUser && cloudSyncReady) pushCloudData();
     }
 
     // ===================== HELPERS =====================
@@ -1196,6 +1225,165 @@
     }
 
     // ===================== PROFILE =====================
+    // ===================== AUTH E SINCRONIZAÇÃO =====================
+    let currentUser = null;
+    let cloudSyncReady = false;
+    let cloudSaveTimer = null;
+
+    function authClient() {
+      if (!window.neonAuthClient) throw new Error('O sistema de login ainda está carregando. Tente novamente.');
+      return window.neonAuthClient;
+    }
+
+    function showAuthError(error) {
+      console.error(error);
+      showToast(error?.message || 'Não foi possível concluir o login.');
+    }
+
+    async function refreshAuthUI() {
+      const signedOut = document.getElementById('authSignedOut');
+      const signedIn = document.getElementById('authSignedIn');
+      if (!signedOut || !signedIn) return;
+      signedOut.style.display = currentUser ? 'none' : 'block';
+      signedIn.style.display = currentUser ? 'block' : 'none';
+      if (currentUser) {
+        document.getElementById('authAccountName').textContent = currentUser.name || 'Conta conectada';
+        document.getElementById('authAccountEmail').textContent = currentUser.email || '';
+      }
+    }
+
+    async function signInWithEmail() {
+      try {
+        const email = document.getElementById('authEmail').value.trim();
+        const password = document.getElementById('authPassword').value;
+        if (!email || !password) return showToast('Informe e-mail e senha.');
+        const result = await authClient().signIn.email({ email, password });
+        if (result.error) throw result.error;
+        await restoreAuthSession();
+      } catch (error) { showAuthError(error); }
+    }
+
+    async function signUpWithEmail() {
+      try {
+        const email = document.getElementById('authEmail').value.trim();
+        const password = document.getElementById('authPassword').value;
+        if (!email || !password) return showToast('Informe e-mail e senha.');
+        if (password.length < 8) return showToast('Use uma senha com pelo menos 8 caracteres.');
+        const result = await authClient().signUp.email({
+          email, password, name: state.profile.name || 'Usuário'
+        });
+        if (result.error) throw result.error;
+        await restoreAuthSession();
+        showToast('Conta criada.');
+      } catch (error) { showAuthError(error); }
+    }
+
+    async function signInWithGoogle() {
+      try {
+        const result = await authClient().signIn.social({
+          provider: 'google',
+          callbackURL: window.location.origin
+        });
+        if (result?.error) throw result.error;
+      } catch (error) { showAuthError(error); }
+    }
+
+    async function signOutAccount() {
+      try {
+        await authClient().signOut();
+        currentUser = null;
+        cloudSyncReady = false;
+        await refreshAuthUI();
+        showToast('Você saiu da conta.');
+      } catch (error) { showAuthError(error); }
+    }
+
+    function mergeRecords(localItems, cloudItems) {
+      const map = new Map();
+      [...(localItems || []), ...(cloudItems || [])].forEach(item => {
+        if (item && item.id != null) map.set(String(item.id), item);
+      });
+      return [...map.values()];
+    }
+
+    async function getAuthToken() {
+      const result = await authClient().token();
+      if (result.error || !result.data?.token) throw (result.error || new Error('Não foi possível validar sua sessão.'));
+      return result.data.token;
+    }
+
+    async function restoreAuthSession() {
+      const sessionResult = await authClient().getSession();
+      if (sessionResult.error) throw sessionResult.error;
+      currentUser = sessionResult.data?.user || null;
+      await refreshAuthUI();
+      if (!currentUser) return;
+
+      cloudSyncReady = false;
+      const localSnapshot = {
+        ganhos: state.ganhos,
+        despesas: state.despesas,
+        profile: state.profile,
+        currentMonth: state.currentMonth,
+        currentYear: state.currentYear
+      };
+      const token = await getAuthToken();
+      const response = await fetch('/api/data', {
+        headers: { Authorization: 'Bearer ' + token }
+      });
+      if (!response.ok) throw new Error('Não foi possível carregar os dados da nuvem.');
+      const cloud = await response.json();
+
+      if (cloud.data) {
+        state = {
+          ...cloud.data,
+          ganhos: mergeRecords(localSnapshot.ganhos, cloud.data.ganhos),
+          despesas: mergeRecords(localSnapshot.despesas, cloud.data.despesas),
+          profile: cloud.data.profile || localSnapshot.profile
+        };
+      }
+      cloudSyncReady = true;
+      saveData();
+      renderAll();
+      document.getElementById('cloudSyncStatus').textContent = 'Sincronização ativa';
+      if (!cloud.data) showToast('Dados locais enviados para sua conta.');
+      else showToast('Dados sincronizados.');
+    }
+
+    async function pushCloudData() {
+      if (!currentUser || !cloudSyncReady) return;
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(async () => {
+        try {
+          const token = await getAuthToken();
+          const data = {
+            ganhos: state.ganhos,
+            despesas: state.despesas,
+            profile: state.profile,
+            currentMonth: state.currentMonth,
+            currentYear: state.currentYear
+          };
+          const response = await fetch('/api/data', {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: 'Bearer ' + token
+            },
+            body: JSON.stringify({ data })
+          });
+          if (!response.ok) throw new Error('Falha ao salvar na nuvem.');
+          document.getElementById('cloudSyncStatus').textContent = 'Tudo salvo na nuvem';
+        } catch (error) {
+          console.error('Erro na sincronização:', error);
+          document.getElementById('cloudSyncStatus').textContent = 'Falha na nuvem — dados locais preservados';
+        }
+      }, 500);
+    }
+
+    window.addEventListener('neon-auth-ready', () => {
+      restoreAuthSession().catch(showAuthError);
+    });
+
     function editProfile() {
       const name = prompt('Nome:', state.profile.name);
       if (name !== null && name.trim()) {
@@ -1293,5 +1481,12 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+
+<script type="module">
+  import { createAuthClient } from 'https://esm.sh/@neon/auth';
+  window.neonAuthClient = createAuthClient('https://ep-red-dust-b6y8wf91.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth');
+  window.dispatchEvent(new Event('neon-auth-ready'));
+</script>
+
 </body>
 </html>
