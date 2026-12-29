@@ -1337,7 +1337,8 @@
       catch { cloud = { error: responseText || 'Resposta inválida do servidor.' }; }
       if (!response.ok) {
         const detail = cloud.error || cloud.message || 'Erro sem detalhes.';
-        throw new Error('Falha ao carregar dados (HTTP ' + response.status + '): ' + detail);
+        const technicalDetail = cloud.detail ? ' (' + cloud.detail + ')' : '';
+        throw new Error('Falha ao carregar dados (HTTP ' + response.status + '): ' + detail + technicalDetail);
       }
 
       if (cloud.data) {
