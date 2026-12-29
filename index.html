@@ -1255,11 +1255,41 @@ function importData(event) {
     // Registrar Service Worker (PWA)
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js')
-          .then((reg) => console.log('SW registered', reg.scope))
-          .catch((err) => console.log('SW registration failed', err));
+  if ('serviceWorker' in navigator) {
+    const hadController = !!navigator.serviceWorker.controller;
+    let refreshing = false;
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !refreshing) {
+        refreshing = true;
+        window.location.reload();
+      }
+    });
+
+    navigator.serviceWorker.register('./sw.js', {
+      updateViaCache: 'none'
+    }).then((reg) => {
+      console.log('SW registered', reg.scope);
+
+      reg.update();
+
+      setInterval(() => {
+        if (navigator.onLine) {
+          reg.update();
+        }
+      }, 5 * 60 * 1000);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && navigator.onLine) {
+          reg.update();
+        }
       });
-    }
+
+    }).catch((err) => {
+      console.log('SW registration failed', err);
+    });
+  }
+}
   </script>
 </body>
 </html>
