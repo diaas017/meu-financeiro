@@ -956,15 +956,22 @@
       document.getElementById('avatarInitial').textContent = (state.profile.name || 'U')[0].toUpperCase();
     }
 
-    function renderAll() {
-      renderMonthSelector();
-      renderSummary();
-      renderCharts();
-      renderGanhos();
-      renderDespesas();
-      renderProfile();
-    }
+   function renderAll() {
+  renderMonthSelector();
+  renderSummary();
 
+  try {
+    if (typeof Chart !== 'undefined') {
+      renderCharts();
+    }
+  } catch (error) {
+    console.error('Erro ao carregar gráficos:', error);
+  }
+
+  renderGanhos();
+  renderDespesas();
+  renderProfile();
+}
     // ===================== TABS =====================
     function switchTab(tab) {
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
