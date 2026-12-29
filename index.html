@@ -1285,11 +1285,9 @@ if ('serviceWorker' in navigator) {
 
       console.log('Service Worker registrado:', registration.scope);
       await registration.update();
-    } catch (error) {
+        } catch (error) {
       console.error('Erro no Service Worker:', error);
     }
-  });
-}
   });
 }
 </script>
