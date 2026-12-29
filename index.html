@@ -1331,8 +1331,14 @@
       const response = await fetch('/api/data', {
         headers: { Authorization: 'Bearer ' + token }
       });
-      if (!response.ok) throw new Error('Não foi possível carregar os dados da nuvem.');
-      const cloud = await response.json();
+      const responseText = await response.text();
+      let cloud;
+      try { cloud = responseText ? JSON.parse(responseText) : {}; }
+      catch { cloud = { error: responseText || 'Resposta inválida do servidor.' }; }
+      if (!response.ok) {
+        const detail = cloud.error || cloud.message || 'Erro sem detalhes.';
+        throw new Error('Falha ao carregar dados (HTTP ' + response.status + '): ' + detail);
+      }
 
       if (cloud.data) {
         state = {
