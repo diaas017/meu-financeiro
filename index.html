@@ -954,7 +954,7 @@
   onchange="importData(event)"
 />
       <div class="settings-item" onclick="clearAllData()">
-        <span style="color:var(--danger)">Limpar todos os dados</span>
+        <span style="color:var(--danger)">Excluir conta e limpar todos os dados</span>
         <span>›</span>
       </div>
     </div>
@@ -2212,12 +2212,17 @@ function importData(event) {
   reader.readAsText(file);
 }
     function clearAllData() {
-      if (!confirm('Isso apagará TODOS os dados. Continuar?')) return;
-      localStorage.removeItem(STORAGE_KEY);
-      state.ganhos = [];
-      state.despesas = [];
-      renderAll();
-      showToast('Dados limpos');
+      // Esta opção agora inicia a exclusão completa da conta, não apenas a limpeza local.
+      document.getElementById('modalTitle').textContent = 'Excluir conta e limpar dados';
+      document.getElementById('modalBody').innerHTML = `
+        <p class="auth-help" style="margin-bottom:14px">Esta ação é permanente: sua conta de acesso, ganhos, despesas, perfil e preferências serão apagados. Você voltará à tela de login.</p>
+        <div class="form-group"><label>Confirme sua senha atual</label><input id="deleteAccountPassword" type="password" autocomplete="current-password" placeholder="Digite sua senha"></div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+          <button class="btn" style="background:var(--danger);color:white" onclick="deleteAccountPermanently()">Excluir conta e todos os dados</button>
+        </div>
+      `;
+      document.getElementById('modalOverlay').classList.add('open');
     }
 
     // ===================== INIT =====================
