@@ -1559,9 +1559,42 @@
         '<div class="calendar-event-date">' + (event.type === 'expense' ? 'Despesa' : 'Ganho') + '</div></div>' +
         '<div class="calendar-event-value ' + (event.type === 'expense' ? 'negative' : 'positive') + '">' +
         (event.type === 'expense' ? '− ' : '+ ') + formatMoney(event.value) + '</div></div>'
-      ).join('') : '<div class="calendar-empty">Nenhum compromisso nesta data.</div>';
+      ).join('') : '<div class="calendar-empty">Nenhum compromisso nesta data.</div>' +
+        '<button type="button" class="btn btn-primary" style="width:100%;margin-top:10px" onclick="addCalendarCommitment()">+ Adicionar compromisso</button>';
       document.getElementById('calendarEvents').innerHTML =
         '<div class="calendar-events-title">' + dateLabel + '</div>' + list;
+    }
+
+    function addCalendarCommitment() {
+      const date = new Date(selectedCalendarDay.year, selectedCalendarDay.month, selectedCalendarDay.day);
+      const dateValue = [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
+      document.getElementById('modalTitle').textContent = 'Adicionar compromisso';
+      document.getElementById('modalBody').innerHTML =
+        '<p class="auth-help">O que deseja adicionar em ' + selectedCalendarDay.day + ' de ' + MONTHS[selectedCalendarDay.month] + '?</p>' +
+        '<div class="modal-actions" style="flex-direction:column">' +
+        '<button class="btn btn-primary" onclick="openCalendarCommitmentForm(&quot;despesa&quot;,&quot;' + dateValue + '&quot;)">Adicionar despesa</button>' +
+        '<button class="btn btn-primary" onclick="openCalendarCommitmentForm(&quot;ganho&quot;,&quot;' + dateValue + '&quot;)">Adicionar ganho</button>' +
+        '<button class="btn btn-ghost" onclick="closeModal()">Cancelar</button></div>';
+      document.getElementById('modalOverlay').classList.add('open');
+    }
+
+    function openCalendarCommitmentForm(type, date) {
+      closeModal();
+      window.calendarCommitmentDate = date;
+      openModal(type);
+      const dateInput = document.getElementById('f-data');
+      if (dateInput) dateInput.value = date;
+      if (type === 'ganho') {
+        const frequency = document.getElementById('f-freq');
+        if (frequency) frequency.value = 'unica';
+      } else {
+        const expenseType = document.getElementById('f-tipo');
+        if (expenseType) expenseType.value = 'fixa';
+        toggleExpenseFields();
+        const mode = document.getElementById('f-data-mode');
+        if (mode) mode.value = 'defined';
+        if (dateInput) dateInput.style.display = 'block';
+      }
     }
 
     function escapeCalendarText(value) {
@@ -1703,7 +1736,7 @@
 
       if (type === 'ganho') {
         title.textContent = id ? 'Editar Ganho' : 'Adicionar Ganho';
-        const g = id ? state.ganhos.find(x => x.id === id) : {};
+        const g = id ? state.ganhos.find(x => x.id === id) : { data: window.calendarCommitmentDate || '', frequencia: 'unica' };
         body.innerHTML = `
           <div class="form-group">
             <label>Nome</label>
@@ -1750,7 +1783,7 @@
         `;
       } else if (type === 'despesa') {
         title.textContent = id ? 'Editar Despesa' : 'Adicionar Despesa';
-        const d = id ? state.despesas.find(x => x.id === id) : {};
+        const d = id ? state.despesas.find(x => x.id === id) : { data: window.calendarCommitmentDate || '', tipo: 'fixa' };
         body.innerHTML = `
           <div class="form-group">
             <label>Nome</label>
