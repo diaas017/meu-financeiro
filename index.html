@@ -2929,7 +2929,7 @@ if ('serviceWorker' in navigator) {
     try {
       // Versão na URL força o iOS a buscar o worker novo, evitando reutilizar
       // uma cópia antiga do script no app instalado.
-      const registration = await navigator.serviceWorker.register('./sw.js?v=14', {
+      const registration = await navigator.serviceWorker.register('./sw.js?v=15', {
         updateViaCache: 'none'
       });
       console.log('Service Worker registrado:', registration.scope);
