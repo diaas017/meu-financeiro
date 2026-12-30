@@ -1669,7 +1669,7 @@
           </div>
           <div class="form-group">
             <label>Valor (R$)</label>
-            <input type="number" id="f-valor" step="0.01" value="${g.valor || ''}" placeholder="0,00" />
+            <input type="text" id="f-valor" inputmode="decimal" autocomplete="off" value="${g.valor != null ? Number(g.valor).toFixed(2).replace('.', ',') : ''}" placeholder="0,00" />
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -1699,7 +1699,7 @@
           </div>
           <div class="form-group">
             <label>Valor (R$)</label>
-            <input type="number" id="f-valor" step="0.01" value="${d.valor || ''}" placeholder="0,00" />
+            <input type="number" id="f-valor" step="0.01" value="${d.valor != null ? Number(d.valor).toFixed(2).replace('.', ',') : ''}" placeholder="0,00" />
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -1771,10 +1771,27 @@
       modalType = null;
     }
 
+    function parseMoneyInput(value) {
+      let normalized = String(value ?? '').trim().replace(/R\$\s?/gi, '').replace(/\s/g, '');
+      if (!normalized) return NaN;
+      const comma = normalized.lastIndexOf(',');
+      const dot = normalized.lastIndexOf('.');
+      if (comma >= 0 && dot >= 0) {
+        const decimalSeparator = comma > dot ? ',' : '.';
+        const thousandsSeparator = decimalSeparator === ',' ? '.' : ',';
+        normalized = normalized.split(thousandsSeparator).join('');
+        if (decimalSeparator === ',') normalized = normalized.replace(',', '.');
+      } else if (comma >= 0) {
+        normalized = normalized.replace(',', '.');
+      }
+      const parsed = Number(normalized);
+      return Number.isFinite(parsed) ? Math.round((parsed + Number.EPSILON) * 100) / 100 : NaN;
+    }
+
     // ===================== CRUD GANHOS =====================
     function saveGanho() {
       const nome = document.getElementById('f-nome').value.trim();
-      const valor = parseFloat(document.getElementById('f-valor').value);
+      const valor = parseMoneyInput(document.getElementById('f-valor').value);
       const data = document.getElementById('f-data').value;
       const frequencia = document.getElementById('f-freq').value;
       if (!nome || isNaN(valor) || valor <= 0) {
@@ -1812,7 +1829,7 @@
     // ===================== CRUD DESPESAS =====================
     function saveDespesa() {
       const nome = document.getElementById('f-nome').value.trim();
-      const valor = parseFloat(document.getElementById('f-valor').value);
+      const valor = parseMoneyInput(document.getElementById('f-valor').value);
       const categoria = document.getElementById('f-cat').value;
       const tipo = document.getElementById('f-tipo').value;
       const data = tipo === 'variavel' || (tipo === 'fixa' && document.getElementById('f-data-mode').value === 'undefined')
