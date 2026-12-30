@@ -1,4 +1,4 @@
-const CACHE_NAME = 'meu-financeiro-v3';
+const CACHE_NAME = 'meu-financeiro-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -45,7 +45,8 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate' ||
       (url.origin === self.location.origin && url.pathname.endsWith('.html'))) {
     event.respondWith(
-      fetch(request).then(response => {
+      // Ignora o cache HTTP do navegador; o Service Worker só usa cache como fallback offline.
+      fetch(new Request(request, { cache: 'no-store' })).then(response => {
         if (response && response.ok) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
