@@ -819,6 +819,12 @@
         <button class="btn btn-ghost" onclick="signUpWithEmail()">Criar conta</button>
       </div>
       <button class="btn btn-ghost" style="width:100%;margin-top:10px;border:1px solid var(--border)" onclick="signInWithGoogle()">Continuar com Google</button>
+      <div style="border-top:1px solid var(--border);margin:20px 0 14px"></div>
+      <h3 style="font-size:1rem;margin-bottom:8px">Entrar com telefone</h3>
+      <input class="auth-input" id="loginPhone" type="tel" autocomplete="tel" placeholder="+5511999999999" aria-label="Telefone com código do país" />
+      <button class="btn btn-ghost" style="width:100%;margin-top:6px;border:1px solid var(--border)" onclick="sendPhoneLoginCode()">Enviar código por SMS</button>
+      <input class="auth-input" id="loginPhoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Código de 6 dígitos" aria-label="Código recebido por SMS" />
+      <button class="btn btn-primary" style="width:100%;margin-top:6px" onclick="signInWithPhone()">Confirmar código e entrar</button>
       <p id="loginStatus" aria-live="polite">Verificando sua sessão...</p>
       <p class="login-secure-note">Seus dados financeiros ficam protegidos por login.</p>
     </div>
@@ -912,6 +918,15 @@
         <p class="auth-status" id="cloudSyncStatus">Sincronização ativa</p>
         <button class="btn btn-ghost" style="width:100%;margin-top:8px;border:1px solid var(--border)" onclick="signOutAccount()">Sair da conta</button>
       </div>
+    </section>
+    <section class="auth-card" id="phoneLinkCard">
+      <h3>Vincular telefone à sua conta</h3>
+      <p class="auth-help">Cadastre e confirme um número para poder entrar por SMS nas próximas vezes. Use o formato internacional, por exemplo +5511999999999.</p>
+      <input class="auth-input" id="profilePhone" type="tel" autocomplete="tel" placeholder="+5511999999999" aria-label="Telefone com código do país" />
+      <button class="btn btn-ghost" style="width:100%;margin-top:6px;border:1px solid var(--border)" onclick="sendPhoneLinkCode()">Enviar código por SMS</button>
+      <input class="auth-input" id="profilePhoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Código de 6 dígitos" aria-label="Código recebido por SMS" />
+      <button class="btn btn-primary" style="width:100%;margin-top:6px" onclick="verifyAndLinkPhone()">Confirmar e vincular telefone</button>
+      <p class="auth-help" id="phoneLinkStatus" aria-live="polite"></p>
     </section>
     <div class="settings-list">
       <div class="settings-item" onclick="editProfile()">
@@ -1752,6 +1767,70 @@
       if (currentUser) {
         document.getElementById('authAccountName').textContent = currentUser.name || 'Conta conectada';
         document.getElementById('authAccountEmail').textContent = currentUser.email || '';
+      }
+    }
+
+    function getPhoneInputValue(id) {
+      const value = (document.getElementById(id)?.value || '').trim().replace(/[\\s()-]/g, '');
+      if (!/^\\+[1-9]\\d{7,14}$/.test(value)) {
+        throw new Error('Informe o telefone com código do país. Exemplo: +5511999999999.');
+      }
+      return value;
+    }
+
+    async function sendPhoneLoginCode() {
+      try {
+        const phoneNumber = getPhoneInputValue('loginPhone');
+        const result = await authClient().phoneNumber.sendOtp({ phoneNumber });
+        if (result.error) throw result.error;
+        const status = document.getElementById('loginStatus');
+        if (status) status.textContent = 'Código enviado. Confira suas mensagens SMS.';
+      } catch (error) { showAuthError(error); }
+    }
+
+    async function signInWithPhone() {
+      try {
+        const phoneNumber = getPhoneInputValue('loginPhone');
+        const code = (document.getElementById('loginPhoneCode')?.value || '').trim();
+        if (!/^\\d{6}$/.test(code)) throw new Error('Digite o código de 6 dígitos recebido por SMS.');
+        const result = await authClient().phoneNumber.verify({ phoneNumber, code });
+        if (result.error) throw result.error;
+        await restoreAuthSession();
+      } catch (error) { showAuthError(error); }
+    }
+
+    async function sendPhoneLinkCode() {
+      try {
+        if (!currentUser || !appUnlocked) throw new Error('Entre na sua conta antes de vincular um telefone.');
+        const phoneNumber = getPhoneInputValue('profilePhone');
+        const result = await authClient().phoneNumber.sendOtp({ phoneNumber });
+        if (result.error) throw result.error;
+        document.getElementById('phoneLinkStatus').textContent = 'Código enviado por SMS. Digite-o abaixo.';
+      } catch (error) {
+        const status = document.getElementById('phoneLinkStatus');
+        if (status) status.textContent = error?.message || 'Não foi possível enviar o código.';
+        showAuthError(error);
+      }
+    }
+
+    async function verifyAndLinkPhone() {
+      try {
+        if (!currentUser || !appUnlocked) throw new Error('Entre na sua conta antes de vincular um telefone.');
+        const phoneNumber = getPhoneInputValue('profilePhone');
+        const code = (document.getElementById('profilePhoneCode')?.value || '').trim();
+        if (!/^\\d{6}$/.test(code)) throw new Error('Digite o código de 6 dígitos recebido por SMS.');
+        const result = await authClient().phoneNumber.verify({
+          phoneNumber,
+          code,
+          updatePhoneNumber: true
+        });
+        if (result.error) throw result.error;
+        document.getElementById('phoneLinkStatus').textContent = 'Telefone confirmado e vinculado à sua conta.';
+        showToast('Telefone vinculado.');
+      } catch (error) {
+        const status = document.getElementById('phoneLinkStatus');
+        if (status) status.textContent = error?.message || 'Não foi possível vincular o telefone.';
+        showAuthError(error);
       }
     }
 
