@@ -821,6 +821,7 @@
       <button class="btn btn-ghost" style="width:100%;margin-top:10px;border:1px solid var(--border)" onclick="signInWithGoogle()">Continuar com Google</button>
       <div style="border-top:1px solid var(--border);margin:20px 0 14px"></div>
       <h3 style="font-size:1rem;margin-bottom:8px">Entrar com telefone</h3>
+      <p class="auth-help">O acesso por SMS exige configurar um serviço de envio de mensagens. Os campos já estão preparados, mas a ativação depende dessa configuração.</p>
       <input class="auth-input" id="loginPhone" type="tel" autocomplete="tel" placeholder="+5511999999999" aria-label="Telefone com código do país" />
       <button class="btn btn-ghost" style="width:100%;margin-top:6px;border:1px solid var(--border)" onclick="sendPhoneLoginCode()">Enviar código por SMS</button>
       <input class="auth-input" id="loginPhoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Código de 6 dígitos" aria-label="Código recebido por SMS" />
@@ -921,7 +922,7 @@
     </section>
     <section class="auth-card" id="phoneLinkCard">
       <h3>Vincular telefone à sua conta</h3>
-      <p class="auth-help">Cadastre e confirme um número para poder entrar por SMS nas próximas vezes. Use o formato internacional, por exemplo +5511999999999.</p>
+      <p class="auth-help">Cadastre e confirme um número para poder entrar por SMS nas próximas vezes. Use o formato internacional, por exemplo +5511999999999. A vinculação será liberada após configurar o serviço SMS.</p>
       <input class="auth-input" id="profilePhone" type="tel" autocomplete="tel" placeholder="+5511999999999" aria-label="Telefone com código do país" />
       <button class="btn btn-ghost" style="width:100%;margin-top:6px;border:1px solid var(--border)" onclick="sendPhoneLinkCode()">Enviar código por SMS</button>
       <input class="auth-input" id="profilePhoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Código de 6 dígitos" aria-label="Código recebido por SMS" />
@@ -995,6 +996,7 @@
   <script>
     // ===================== DATA =====================
     const STORAGE_KEY_PREFIX = 'meuFinanceiro_v1_user_';
+    const PHONE_AUTH_READY = false; // Ativar após configurar o provedor SMS e o webhook do Neon.
     function getUserStorageKey() { return currentUser?.id ? STORAGE_KEY_PREFIX + currentUser.id : null; }
     const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 
@@ -1780,6 +1782,7 @@
 
     async function sendPhoneLoginCode() {
       try {
+        if (!PHONE_AUTH_READY) throw new Error('Login por telefone ainda não está ativo. Falta configurar o serviço de SMS.');
         const phoneNumber = getPhoneInputValue('loginPhone');
         const result = await authClient().phoneNumber.sendOtp({ phoneNumber });
         if (result.error) throw result.error;
@@ -1790,6 +1793,7 @@
 
     async function signInWithPhone() {
       try {
+        if (!PHONE_AUTH_READY) throw new Error('Login por telefone ainda não está ativo. Falta configurar o serviço de SMS.');
         const phoneNumber = getPhoneInputValue('loginPhone');
         const code = (document.getElementById('loginPhoneCode')?.value || '').trim();
         if (!/^\\d{6}$/.test(code)) throw new Error('Digite o código de 6 dígitos recebido por SMS.');
@@ -1801,6 +1805,7 @@
 
     async function sendPhoneLinkCode() {
       try {
+        if (!PHONE_AUTH_READY) throw new Error('Vinculação por telefone ainda não está ativa. Falta configurar o serviço de SMS.');
         if (!currentUser || !appUnlocked) throw new Error('Entre na sua conta antes de vincular um telefone.');
         const phoneNumber = getPhoneInputValue('profilePhone');
         const result = await authClient().phoneNumber.sendOtp({ phoneNumber });
@@ -1815,6 +1820,7 @@
 
     async function verifyAndLinkPhone() {
       try {
+        if (!PHONE_AUTH_READY) throw new Error('Vinculação por telefone ainda não está ativa. Falta configurar o serviço de SMS.');
         if (!currentUser || !appUnlocked) throw new Error('Entre na sua conta antes de vincular um telefone.');
         const phoneNumber = getPhoneInputValue('profilePhone');
         const code = (document.getElementById('profilePhoneCode')?.value || '').trim();
