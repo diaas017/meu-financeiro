@@ -2374,7 +2374,11 @@ if ('serviceWorker' in navigator) {
 
 <script type="module">
   import { createAuthClient } from 'https://esm.sh/@neon/auth';
-  window.neonAuthClient = createAuthClient('https://ep-red-dust-b6y8wf91.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth');
+  import { BetterAuthVanillaAdapter } from 'https://esm.sh/@neon/auth/vanilla/adapters';
+  window.neonAuthClient = createAuthClient(
+    'https://ep-red-dust-b6y8wf91.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth',
+    { adapter: BetterAuthVanillaAdapter({ fetchOptions: { credentials: 'include' } }) }
+  );
   window.dispatchEvent(new Event('neon-auth-ready'));
 </script>
 
