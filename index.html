@@ -10,10 +10,10 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="description" content="Controle financeiro pessoal - ganhos, despesas e saldo" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=5" />
-  <link rel="icon" type="image/svg+xml" href="icon.svg?v=5" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg?v=6" />
   
-  <meta name="app-build" content="2026.12.30.10" />
+  <meta name="app-build" content="2026.12.30.11" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -2696,7 +2696,7 @@ function importData(event) {
       if (appUpdateCheckRunning || appUpdateReloadPending) return;
       appUpdateCheckRunning = true;
       try {
-        const response = await fetch('./?app-version-check=' + Date.now(), {
+        const response = await fetch('./index.html?app-version-check=' + Date.now(), {
           cache: 'no-store',
           headers: { 'Cache-Control': 'no-cache' }
         });
@@ -2751,7 +2751,7 @@ if ('serviceWorker' in navigator) {
     try {
       // Versão na URL força o iOS a buscar o worker novo, evitando reutilizar
       // uma cópia antiga do script no app instalado.
-      const registration = await navigator.serviceWorker.register('./sw.js?v=10', {
+      const registration = await navigator.serviceWorker.register('./sw.js?v=11', {
         updateViaCache: 'none'
       });
       console.log('Service Worker registrado:', registration.scope);
