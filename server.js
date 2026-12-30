@@ -84,6 +84,16 @@ app.get("/api/data", requireUser, async (req, res) => {
   }
 });
 
+app.delete("/api/data", requireUser, async (req, res) => {
+  try {
+    await pool.query("DELETE FROM public.user_financial_data WHERE user_id = $1", [req.userId]);
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error("Erro ao excluir dados da conta:", error);
+    return res.status(500).json({ error: "Não foi possível excluir os dados financeiros." });
+  }
+});
+
 app.put("/api/data", requireUser, async (req, res) => {
   const data = req.body?.data;
   if (!data || typeof data !== "object" || Array.isArray(data)) {
