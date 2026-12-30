@@ -1790,24 +1790,19 @@
     }
 
     async function getAuthToken() {
-      const client = authClient();
-      const sessionResult = await client.getSession();
+      // getSession() busca a sessão atual e renova o JWT quando necessário.
+      const sessionResult = await authClient().getSession();
       if (sessionResult.error) throw sessionResult.error;
 
       const user = sessionResult.data?.user;
-      if (!user) {
+      const token = sessionResult.data?.session?.token;
+      if (!user || !token) {
         currentUser = null;
         cloudSyncReady = false;
         throw new Error('Sua sessão expirou. Entre novamente na sua conta.');
       }
 
-      // No cliente padrão do Neon Auth, token() retorna o JWT atualizado.
-      const tokenResult = await client.token();
-      if (tokenResult.error || !tokenResult.data?.token) {
-        throw (tokenResult.error || new Error('Não foi possível obter um token válido.'));
-      }
-
-      return tokenResult.data.token;
+      return token;
     }
 
     async function restoreAuthSession() {
@@ -2011,7 +2006,9 @@ if ('serviceWorker' in navigator) {
 
 <script type="module">
   import { createAuthClient } from 'https://esm.sh/@neon/auth';
-  window.neonAuthClient = createAuthClient('https://ep-red-dust-b6y8wf91.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth');
+  window.neonAuthClient = createAuthClient('https://ep-red-dust-b6y8wf91.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth', {
+    fetchOptions: { credentials: 'include' }
+  });
   window.dispatchEvent(new Event('neon-auth-ready'));
 </script>
 
