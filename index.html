@@ -17,7 +17,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <style>
-    body.auth-locked > :not(#loginGate) { display: none !important; }
+    body.auth-locked > :not(#loginGate):not(#modalOverlay) { display: none !important; }
     #loginGate { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 24px; background: #0f172a; overflow-y: auto; }
     #loginGate[hidden] { display: none !important; }
     .login-box { width: 100%; max-width: 410px; padding: 28px 22px; background: #1e293b; border: 1px solid #334155; border-radius: 22px; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
