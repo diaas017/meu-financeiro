@@ -979,7 +979,8 @@
 
   <script>
     // ===================== DATA =====================
-    const STORAGE_KEY = 'meuFinanceiro_v1';
+    const STORAGE_KEY_PREFIX = 'meuFinanceiro_v1_user_';
+    function getUserStorageKey() { return currentUser?.id ? STORAGE_KEY_PREFIX + currentUser.id : null; }
     const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 
     let state = {
@@ -1007,43 +1008,23 @@
     };
 
     // ===================== STORAGE =====================
-   function loadData() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-
-    if (raw) {
-      const saved = JSON.parse(raw);
-
-      state = {
-        ...state,
-        ...saved,
-        ganhos: Array.isArray(saved.ganhos) ? saved.ganhos : [],
-        despesas: Array.isArray(saved.despesas) ? saved.despesas : [],
-        profile: {
-          name: saved.profile?.name || 'Bruno',
-          email: saved.profile?.email || 'bruno@email.com'
-        }
-      };
-    } else {
-      state.ganhos = SAMPLE.ganhos;
-      state.despesas = SAMPLE.despesas;
-      saveData();
+    // Dados financeiros só são carregados depois da autenticação, sempre da conta atual.
+    function loadData() {
+      state.ganhos = [];
+      state.despesas = [];
     }
-  } catch (error) {
-    console.error('Erro ao carregar dados:', error);
-    state.ganhos = [];
-    state.despesas = [];
-  }
-}
 
     function saveData() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        ganhos: state.ganhos,
-        despesas: state.despesas,
-        profile: state.profile,
-        currentMonth: state.currentMonth,
-        currentYear: state.currentYear
-      }));
+      const storageKey = getUserStorageKey();
+      if (storageKey) {
+        localStorage.setItem(storageKey, JSON.stringify({
+          ganhos: state.ganhos,
+          despesas: state.despesas,
+          profile: state.profile,
+          currentMonth: state.currentMonth,
+          currentYear: state.currentYear
+        }));
+      }
       if (currentUser && cloudSyncReady) pushCloudData();
     }
 
@@ -1816,6 +1797,10 @@
         currentUser = null;
         appUnlocked = false;
         cloudSyncReady = false;
+        state.ganhos = [];
+        state.despesas = [];
+        state.profile = { name: 'Usuário', email: '' };
+        renderAll();
         await refreshAuthUI();
         showToast('Você saiu da conta.');
       } catch (error) { showAuthError(error); }
@@ -1861,13 +1846,7 @@
       }
 
       cloudSyncReady = false;
-      const localSnapshot = {
-        ganhos: state.ganhos,
-        despesas: state.despesas,
-        profile: state.profile,
-        currentMonth: state.currentMonth,
-        currentYear: state.currentYear
-      };
+      // Não misturar dados locais de outra sessão/conta com os dados da nuvem.
       const token = await getAuthToken();
       const response = await fetch('/api/data', {
         headers: { Authorization: 'Bearer ' + token }
@@ -1882,14 +1861,17 @@
         throw new Error('Falha ao carregar dados (HTTP ' + response.status + '): ' + detail + technicalDetail);
       }
 
-      if (cloud.data) {
-        state = {
-          ...cloud.data,
-          ganhos: mergeRecords(localSnapshot.ganhos, cloud.data.ganhos),
-          despesas: mergeRecords(localSnapshot.despesas, cloud.data.despesas),
-          profile: cloud.data.profile || localSnapshot.profile
-        };
-      }
+      const accountProfile = {
+        name: currentUser.name || 'Usuário',
+        email: currentUser.email || ''
+      };
+      state = {
+        currentMonth: cloud.data?.currentMonth ?? new Date().getMonth(),
+        currentYear: cloud.data?.currentYear ?? new Date().getFullYear(),
+        ganhos: Array.isArray(cloud.data?.ganhos) ? cloud.data.ganhos : [],
+        despesas: Array.isArray(cloud.data?.despesas) ? cloud.data.despesas : [],
+        profile: cloud.data?.profile || accountProfile
+      };
       cloudSyncReady = true;
       saveData();
       renderAll();
@@ -2013,7 +1995,7 @@ function importData(event) {
 
     // ===================== INIT =====================
     document.body.dataset.activeTab = 'inicio';
-    loadData();
+    // A tela permanece bloqueada e sem dados até a sessão ser validada.
     renderAll();
 
     // Atualizações automáticas do aplicativo instalado (PWA)
