@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+  <meta name="app-build" content="2026.12.30.2" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -2494,6 +2495,53 @@ function importData(event) {
     document.body.dataset.activeTab = 'inicio';
     // A tela permanece bloqueada e sem dados até a sessão ser validada.
     renderAll();
+
+    // Verifica também o HTML publicado, mesmo quando o arquivo sw.js não muda.
+    // Isso detecta atualizações de index.html enquanto o app permanece aberto.
+    let appUpdateReloadPending = false;
+    let appUpdateCheckRunning = false;
+
+    async function checkPublishedAppVersion() {
+      if (appUpdateCheckRunning || appUpdateReloadPending) return;
+      appUpdateCheckRunning = true;
+      try {
+        const response = await fetch('./?app-version-check=' + Date.now(), {
+          cache: 'no-store',
+          headers: { 'Cache-Control': 'no-cache' }
+        });
+        if (!response.ok) return;
+        const html = await response.text();
+        const match = html.match(/<meta\\s+name=["']app-build["']\\s+content=["']([^"']+)["']/i);
+        const currentBuild = document.querySelector('meta[name="app-build"]')?.content;
+        if (match && currentBuild && match[1] !== currentBuild) {
+          appUpdateReloadPending = true;
+          const waitForSafeReload = () => {
+            const modalOpen = document.querySelector('.modal-overlay.open');
+            const activeInput = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+            if (modalOpen || activeInput) {
+              window.setTimeout(waitForSafeReload, 2000);
+              return;
+            }
+            window.location.reload();
+          };
+          waitForSafeReload();
+        }
+      } catch (error) {
+        console.warn('Não foi possível conferir a versão publicada:', error);
+      } finally {
+        appUpdateCheckRunning = false;
+      }
+    }
+
+    // Confere ao iniciar e periodicamente durante o uso.
+    checkPublishedAppVersion();
+    window.setInterval(checkPublishedAppVersion, 15 * 1000);
+    window.addEventListener('online', checkPublishedAppVersion);
+    window.addEventListener('focus', checkPublishedAppVersion);
+    window.addEventListener('pageshow', checkPublishedAppVersion);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkPublishedAppVersion();
+    });
 
     // Atualizações automáticas do aplicativo instalado (PWA)
 if ('serviceWorker' in navigator) {
