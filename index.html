@@ -2312,6 +2312,37 @@ function importData(event) {
       document.getElementById('modalOverlay').classList.add('open');
     }
 
+
+    // Adiciona alternância mostrar/ocultar a todos os campos de senha,
+    // inclusive aos campos criados dinamicamente nos modais.
+    function enhancePasswordVisibility(root = document) {
+      root.querySelectorAll('input[type="password"]').forEach(input => {
+        if (input.dataset.visibilityToggle === 'ready') return;
+        input.dataset.visibilityToggle = 'ready';
+        const parent = input.parentElement;
+        if (!parent) return;
+        parent.style.position = 'relative';
+        input.style.paddingRight = '112px';
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.textContent = 'Mostrar senha';
+        toggle.setAttribute('aria-label', 'Mostrar senha');
+        toggle.style.cssText = 'position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--primary);font-size:.78rem;font-weight:600;cursor:pointer;padding:8px 2px;z-index:2';
+        toggle.addEventListener('click', () => {
+          const showing = input.type === 'password';
+          input.type = showing ? 'text' : 'password';
+          toggle.textContent = showing ? 'Ocultar senha' : 'Mostrar senha';
+          toggle.setAttribute('aria-label', toggle.textContent);
+        });
+        parent.appendChild(toggle);
+      });
+    }
+    enhancePasswordVisibility();
+    new MutationObserver(() => enhancePasswordVisibility()).observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+
     // ===================== INIT =====================
     document.body.dataset.activeTab = 'inicio';
     // A tela permanece bloqueada e sem dados até a sessão ser validada.
