@@ -788,6 +788,7 @@
     .calendar-event-date { font-size:.7rem; color:var(--text-muted); margin-top:2px; }
     .calendar-event-value { font-size:.8rem; font-weight:700; white-space:nowrap; }
     .calendar-empty { color:var(--text-muted); font-size:.8rem; padding:8px 0; }
+    .calendar-note { margin-top:10px; color:var(--text-muted); font-size:.7rem; line-height:1.4; }
     @media (max-width:700px) {
       .calendar-day { min-height:36px; }
       .calendar-weekdays, .calendar-grid { gap:4px; }
@@ -867,7 +868,10 @@
             <div class="chart-title">Compromissos do mês</div>
             <div class="calendar-month" id="calendarMonthLabel"></div>
           </div>
-          <button type="button" class="btn btn-ghost" onclick="goToNextMonth()" style="border:1px solid var(--border);white-space:nowrap">Próximo mês →</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+            <button type="button" class="btn btn-ghost" onclick="goToPreviousMonth()" style="border:1px solid var(--border);white-space:nowrap">← Mês anterior</button>
+            <button type="button" class="btn btn-ghost" onclick="goToNextMonth()" style="border:1px solid var(--border);white-space:nowrap">Próximo mês →</button>
+          </div>
         </div>
         <div class="calendar-weekdays">
           <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
@@ -878,6 +882,7 @@
           <span><i class="calendar-dot income"></i> Ganho</span>
         </div>
         <div class="calendar-events" id="calendarEvents"></div>
+        <div class="calendar-note">Despesas variáveis não têm data definida e não aparecem neste calendário.</div>
       </div>
       <div class="chart-card">
         <div class="chart-title">Evolução Mensal</div>
@@ -1145,6 +1150,17 @@
       renderAll();
     }
 
+    function goToPreviousMonth() {
+      if (state.currentMonth === 0) {
+        state.currentMonth = 11;
+        state.currentYear -= 1;
+      } else {
+        state.currentMonth -= 1;
+      }
+      saveData();
+      renderAll();
+    }
+
     function goToNextMonth() {
       if (state.currentMonth === 11) {
         state.currentMonth = 0;
@@ -1389,7 +1405,7 @@
       const daysInMonth = new Date(year, month + 1, 0).getDate();
 
       state.despesas.forEach(item => {
-        if (!item.data) return;
+        if (item.tipo === 'variavel' || !item.data) return;
         const original = new Date(item.data + 'T12:00:00');
         if (Number.isNaN(original.getTime())) return;
         const recurring = item.recorrencia === 'mensal' || item.tipo === 'fixa' || item.tipo === 'parcelada';
@@ -1657,16 +1673,16 @@
             </div>
             <div class="form-group">
               <label>Tipo</label>
-              <select id="f-tipo" onchange="toggleParcelas()">
+              <select id="f-tipo" onchange="toggleExpenseFields()">
                 <option value="fixa" ${d.tipo==='fixa'?'selected':''}>Fixa</option>
                 <option value="variavel" ${d.tipo==='variavel'?'selected':''}>Variável</option>
                 <option value="parcelada" ${d.tipo==='parcelada'?'selected':''}>Parcelada</option>
               </select>
             </div>
           </div>
-          <div class="form-group">
+          <div class="form-group" id="expenseDateGroup" style="display:${d.tipo==='variavel'?'none':'block'}">
             <label>Data</label>
-            <input type="date" id="f-data" value="${d.data || ''}" />
+            <input type="date" id="f-data" value="${d.tipo==='variavel'?'':(d.data || '')}" />
           </div>
           <div class="form-group">
             <label>Escolha um ícone</label>
@@ -1687,9 +1703,11 @@
       overlay.classList.add('open');
     }
 
-    function toggleParcelas() {
+    function toggleExpenseFields() {
       const tipo = document.getElementById('f-tipo').value;
       document.getElementById('parcelasGroup').style.display = tipo === 'parcelada' ? 'block' : 'none';
+      document.getElementById('expenseDateGroup').style.display = tipo === 'variavel' ? 'none' : 'block';
+      if (tipo === 'variavel') document.getElementById('f-data').value = '';
     }
 
     function closeModal(e) {
@@ -1743,7 +1761,7 @@
       const valor = parseFloat(document.getElementById('f-valor').value);
       const categoria = document.getElementById('f-cat').value;
       const tipo = document.getElementById('f-tipo').value;
-      const data = document.getElementById('f-data').value;
+      const data = tipo === 'variavel' ? '' : document.getElementById('f-data').value;
       const icone = document.getElementById('f-icone').value || 'money';
       const parcelas = tipo === 'parcelada' ? parseInt(document.getElementById('f-parcelas').value) || 3 : null;
 
