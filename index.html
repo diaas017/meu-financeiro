@@ -920,7 +920,7 @@
         <button class="btn btn-ghost" style="width:100%;margin-top:8px;border:1px solid var(--border)" onclick="signOutAccount()">Sair da conta</button>
       </div>
     </section>
-    <section class="auth-card" id="phoneLinkCard">
+    <section class="auth-card" id="phoneLinkCard" style="display:none">
       <h3>Vincular telefone à sua conta</h3>
       <p class="auth-help">Cadastre e confirme um número para poder entrar por SMS nas próximas vezes. Use o formato internacional, por exemplo +5511999999999. A vinculação será liberada após configurar o serviço SMS.</p>
       <input class="auth-input" id="profilePhone" type="tel" autocomplete="tel" placeholder="+5511999999999" aria-label="Telefone com código do país" />
@@ -934,9 +934,9 @@
         <span>Editar perfil</span>
         <span>›</span>
       </div>
-      <div class="settings-item" onclick="showToast('Moeda: R$ (Real Brasileiro)')">
-        <span>Moeda</span>
-        <span style="color:var(--text-muted)">BRL</span>
+      <div class="settings-item" onclick="editProfile()">
+        <span>Preferências de perfil e finanças</span>
+        <span style="color:var(--text-muted)" id="profileCurrencyLabel">BRL</span>
       </div>
       <div class="settings-item" onclick="exportData()">
         <span>Exportar dados</span>
@@ -1303,9 +1303,14 @@
     }
 
     function renderProfile() {
-      document.getElementById('profileName').textContent = state.profile.name;
-      document.getElementById('profileEmail').textContent = ''; // Não exibir o e-mail abaixo do ícone do perfil.
-      document.getElementById('avatarInitial').textContent = (state.profile.name || 'U')[0].toUpperCase();
+      document.getElementById('profileName').textContent = state.profile.name || 'Usuário';
+      document.getElementById('profileEmail').textContent = '';
+      const avatar = document.getElementById('avatarInitial');
+      if (state.profile.avatar) { avatar.textContent=''; avatar.style.backgroundImage='url("'+state.profile.avatar+'")'; avatar.style.backgroundSize='cover'; avatar.style.backgroundPosition='center'; }
+      else { avatar.style.backgroundImage=''; avatar.textContent=(state.profile.name || 'U')[0].toUpperCase(); }
+      const currency = document.getElementById('profileCurrencyLabel');
+      if (currency) currency.textContent = state.profile.currency || 'BRL';
+      applyProfileTheme();
     }
 
    function renderAll() {
@@ -2002,12 +2007,103 @@
     });
 
     function editProfile() {
-      const name = prompt('Nome:', state.profile.name);
-      if (name !== null && name.trim()) {
-        state.profile.name = name.trim();
-        saveData();
-        renderProfile();
-        showToast('Perfil atualizado');
+      const p = state.profile || {};
+      document.getElementById('modalTitle').textContent = 'Editar perfil';
+      document.getElementById('modalBody').innerHTML = `
+        <div class="form-group"><label>Foto de perfil</label><input id="profileAvatarFile" type="file" accept="image/*" onchange="previewProfileAvatar(event)"><div id="profileAvatarPreview" style="margin-top:8px">${p.avatar ? '<img src="'+p.avatar+'" style="width:64px;height:64px;border-radius:50%;object-fit:cover">' : ''}</div></div>
+        <div class="form-group"><label>Nome completo</label><input id="profileEditName" maxlength="80" value="${escapeProfileValue(p.name || '')}"></div>
+        <div class="form-group"><label>E-mail da conta (gerenciado pelo login)</label><input value="${escapeProfileValue(currentUser?.email || '')}" disabled></div>
+        <div class="form-group"><label>Data de nascimento</label><input id="profileBirth" type="date" value="${p.birthDate || ''}"></div>
+        <div class="form-group"><label>Telefone para contato (sem login por SMS)</label><input id="profilePhoneValue" type="tel" placeholder="+55 (11) 99999-9999" value="${escapeProfileValue(p.phone || '')}"></div>
+        <div class="form-group"><label>Moeda</label><select id="profileCurrency"><option value="BRL" ${(p.currency||'BRL')==='BRL'?'selected':''}>Real brasileiro (BRL)</option><option value="USD" ${p.currency==='USD'?'selected':''}>Dólar americano (USD)</option><option value="EUR" ${p.currency==='EUR'?'selected':''}>Euro (EUR)</option></select></div>
+        <div class="form-group"><label>Tema</label><select id="profileTheme"><option value="dark" ${(p.theme||'dark')==='dark'?'selected':''}>Escuro</option><option value="light" ${p.theme==='light'?'selected':''}>Claro</option><option value="system" ${p.theme==='system'?'selected':''}>Automático</option></select></div>
+        <div class="form-row"><div class="form-group"><label>Salário mensal</label><input id="profileSalary" type="number" min="0" step="0.01" value="${p.monthlySalary ?? ''}" placeholder="0,00"></div><div class="form-group"><label>Dia de recebimento</label><input id="profilePayDay" type="number" min="1" max="31" value="${p.payDay ?? ''}" placeholder="1 a 31"></div></div>
+        <div class="form-group"><label>Meta de economia mensal</label><input id="profileSavingsGoal" type="number" min="0" step="0.01" value="${p.savingsGoal ?? ''}" placeholder="0,00"></div>
+        <div class="form-group"><label>Categorias favoritas (separadas por vírgula)</label><input id="profileFavoriteCategories" value="${escapeProfileValue((p.favoriteCategories||[]).join(', '))}" placeholder="Alimentação, Transporte, Lazer"></div>
+        <div class="form-group"><label>Orçamento mensal</label><input id="profileMonthlyBudget" type="number" min="0" step="0.01" value="${p.monthlyBudget ?? ''}" placeholder="0,00"></div>
+        <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" onclick="saveProfileEdits()">Salvar alterações</button></div>
+        <hr style="border-color:var(--border);margin:20px 0">
+        <h3 style="margin-bottom:10px">Segurança</h3>
+        <div class="form-group"><label>Senha atual</label><input id="profileCurrentPassword" type="password" autocomplete="current-password"></div>
+        <div class="form-group"><label>Nova senha (mínimo 8 caracteres)</label><input id="profileNewPassword" type="password" autocomplete="new-password"></div>
+        <button class="btn btn-ghost" style="width:100%;border:1px solid var(--border)" onclick="changeProfilePassword()">Alterar senha</button>
+        <p class="auth-help" style="margin-top:12px">Para excluir a conta permanentemente, é necessário habilitar uma operação segura no servidor; essa opção não será simulada apenas na interface.</p>
+      `;
+      document.getElementById('modalOverlay').classList.add('open');
+    }
+    function escapeProfileValue(value) {
+      return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    let pendingProfileAvatar = null;
+    function previewProfileAvatar(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/') || file.size > 1500000) {
+        showToast('Escolha uma imagem de até 1,5 MB.');
+        event.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        pendingProfileAvatar = reader.result;
+        document.getElementById('profileAvatarPreview').innerHTML = '<img src="'+reader.result+'" style="width:64px;height:64px;border-radius:50%;object-fit:cover">';
+      };
+      reader.readAsDataURL(file);
+    }
+    function saveProfileEdits() {
+      const name = document.getElementById('profileEditName').value.trim();
+      const payDayRaw = document.getElementById('profilePayDay').value;
+      const payDay = payDayRaw === '' ? null : Number(payDayRaw);
+      if (!name) return showToast('Informe seu nome.');
+      if (payDay !== null && (!Number.isInteger(payDay) || payDay < 1 || payDay > 31)) return showToast('Dia de recebimento deve ficar entre 1 e 31.');
+      const numeric = id => document.getElementById(id).value === '' ? null : Number(document.getElementById(id).value);
+      state.profile = {
+        ...state.profile, name,
+        birthDate: document.getElementById('profileBirth').value,
+        phone: document.getElementById('profilePhoneValue').value.trim(),
+        currency: document.getElementById('profileCurrency').value,
+        theme: document.getElementById('profileTheme').value,
+        monthlySalary: numeric('profileSalary'),
+        payDay,
+        savingsGoal: numeric('profileSavingsGoal'),
+        favoriteCategories: document.getElementById('profileFavoriteCategories').value.split(',').map(x=>x.trim()).filter(Boolean),
+        monthlyBudget: numeric('profileMonthlyBudget'),
+        ...(pendingProfileAvatar ? {avatar:pendingProfileAvatar} : {})
+      };
+      pendingProfileAvatar = null;
+      applyProfileTheme();
+      saveData(); renderProfile(); closeModal(); showToast('Perfil atualizado.');
+    }
+    async function changeProfilePassword() {
+      const currentPassword = document.getElementById('profileCurrentPassword').value;
+      const newPassword = document.getElementById('profileNewPassword').value;
+      if (!currentPassword || newPassword.length < 8) return showToast('Informe a senha atual e uma nova senha com pelo menos 8 caracteres.');
+      try {
+        const result = await authClient().changePassword({currentPassword,newPassword});
+        if (result.error) throw result.error;
+        document.getElementById('profileCurrentPassword').value = '';
+        document.getElementById('profileNewPassword').value = '';
+        showToast('Senha alterada.');
+      } catch (error) { showAuthError(error); }
+    }
+    function applyProfileTheme() {
+      const theme = state.profile?.theme || 'dark';
+      const light = theme === 'light' || (theme === 'system' && window.matchMedia?.('(prefers-color-scheme: light)').matches);
+      document.documentElement.style.colorScheme = light ? 'light' : 'dark';
+      if (light) {
+        document.documentElement.style.setProperty('--bg','#f1f5f9');
+        document.documentElement.style.setProperty('--bg-card','#ffffff');
+        document.documentElement.style.setProperty('--bg-card-hover','#e2e8f0');
+        document.documentElement.style.setProperty('--text','#0f172a');
+        document.documentElement.style.setProperty('--text-muted','#64748b');
+        document.documentElement.style.setProperty('--border','#cbd5e1');
+      } else {
+        document.documentElement.style.setProperty('--bg','#0f172a');
+        document.documentElement.style.setProperty('--bg-card','#1e293b');
+        document.documentElement.style.setProperty('--bg-card-hover','#334155');
+        document.documentElement.style.setProperty('--text','#f1f5f9');
+        document.documentElement.style.setProperty('--text-muted','#94a3b8');
+        document.documentElement.style.setProperty('--border','#334155');
       }
     }
 
