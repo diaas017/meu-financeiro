@@ -340,6 +340,15 @@
       .pie-legend > div { font-size: .75rem; }
     }
 
+    /* Seletor de ícones 2D */
+    .icon-picker { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; margin-top:8px; }
+    .icon-option { min-width:0; aspect-ratio:1; border:1px solid var(--border); border-radius:12px; background:var(--bg); color:#cbd5e1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; }
+    .icon-option svg { width:25px; height:25px; }
+    .icon-option span { font-size:.62rem; color:var(--text-muted); }
+    .icon-option.selected { border-color:var(--primary); background:rgba(59,130,246,.14); color:#93c5fd; }
+    .icon-preview { display:flex; align-items:center; gap:10px; margin-top:10px; color:var(--text-muted); font-size:.8rem; }
+    .icon-preview svg { width:27px; height:27px; color:#cbd5e1; }
+
     /* List items */
     .section-header {
       display: flex;
@@ -1249,7 +1258,7 @@
                       '<span class="badge badge-variable">Variável</span>';
         return `
         <div class="list-item">
-          <div class="item-icon" style="background:rgba(239,68,68,0.12)">${(d.categoria === 'Saúde' || /dent|dente/i.test(d.nome)) ? '<svg class="tooth-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5c-2.4 0-4 1.8-4 4.5 0 2.2 1 4.1 1.8 6.1.8 2.1 1.1 6.4 3 6.4 1.4 0 1.3-5.1 3-5.1s1.6 5.1 3 5.1c1.9 0 2.2-4.3 3-6.4.8-2 1.8-3.9 1.8-6.1 0-2.7-1.6-4.5-4-4.5-1.4 0-2.4.8-3.8.8s-2.4-.8-3.8-.8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>' : (d.icone || '💸')}</div>
+          <div class="item-icon" style="background:rgba(239,68,68,0.12)">${renderExpenseIcon(d.icone, d.categoria, d.nome)}</div>
           <div class="item-info">
             <div class="item-name">${d.nome} ${badge}</div>
             <div class="item-meta">${d.categoria} · ${d.data || ''}</div>
@@ -1437,6 +1446,49 @@
       document.querySelector(`.nav-item[data-tab="${tab}"]`).classList.add('active');
     }
 
+    const EXPENSE_ICONS = {
+      money:'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+      home:'m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1Z',
+      food:'M3 2v8a3 3 0 0 0 6 0V2M6 2v20M18 2v20M18 2c-4 4-4 9 0 10',
+      health:'M12 21s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.5-8 11-8 11Z',
+      tooth:'M7 3.5c-2.4 0-4 1.8-4 4.5 0 2.2 1 4.1 1.8 6.1.8 2.1 1.1 6.4 3 6.4 1.4 0 1.3-5.1 3-5.1s1.6 5.1 3 5.1c1.9 0 2.2-4.3 3-6.4.8-2 1.8-3.9 1.8-6.1 0-2.7-1.6-4.5-4-4.5-1.4 0-2.4.8-3.8.8S8.4 3.5 7 3.5Z',
+      transport:'M5 17h14l-1-9H6l-1 9ZM7 8l1-4h8l1 4M7 17v3m10-3v3M8 12h.01M16 12h.01',
+      shopping:'M3 4h2l2 12h11l3-9H6M9 20h.01M17 20h.01',
+      education:'M3 9 12 4l9 5-9 5-9-5ZM6 11v5c4 3 8 3 12 0v-5M21 9v7',
+      leisure:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM8 9h.01M16 9h.01M8 14s1.5 2 4 2 4-2 4-2',
+      bill:'M5 3h14v18l-3-2-4 2-4-2-3 2V3ZM8 8h8M8 12h8M8 16h4',
+      phone:'M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM10 18h4',
+      gift:'M3 9h18v12H3zM2 5h20v4H2zM12 5v16M12 5H8a3 3 0 1 1 3-3c1 1 1 3 1 3ZM12 5h4a3 3 0 1 0-3-3c-1 1-1 3-1 3Z',
+      pet:'M5 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM19 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 14c-3 3-1 7 4 7s7-4 4-7c-2-2-6-2-8 0Z',
+      other:'M12 3v18M3 12h18'
+    };
+    const EXPENSE_ICON_LABELS = {money:'Dinheiro',home:'Casa',food:'Comida',health:'Saúde',tooth:'Dentista',transport:'Transporte',shopping:'Compras',education:'Estudo',leisure:'Lazer',bill:'Conta',phone:'Celular',gift:'Presente',pet:'Pet',other:'Outros'};
+    function getExpenseIconKey(itemOrIcon, category, name) {
+      if (itemOrIcon && typeof itemOrIcon === 'object') {
+        const item = itemOrIcon;
+        if (item.icone && EXPENSE_ICONS[item.icone]) return item.icone;
+        if (item.categoria === 'Saúde' || /dent|dente/i.test(item.nome || '')) return 'tooth';
+        const byCategory = {'Alimentação':'food','Moradia':'home','Transporte':'transport','Saúde':'health','Assinaturas':'phone','Serviços':'bill'};
+        return byCategory[item.categoria] || 'money';
+      }
+      if (itemOrIcon && EXPENSE_ICONS[itemOrIcon]) return itemOrIcon;
+      if (category === 'Saúde' || /dent|dente/i.test(name || '')) return 'tooth';
+      return 'money';
+    }
+    function renderExpenseIcon(icon, category, name) {
+      const key = getExpenseIconKey(icon, category, name);
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + EXPENSE_ICONS[key] + '"/></svg>';
+    }
+    function renderExpenseIconPicker(selected) {
+      return Object.keys(EXPENSE_ICONS).map(key => '<button type="button" class="icon-option ' + (key === selected ? 'selected' : '') + '" data-icon="' + key + '" onclick="selectExpenseIcon(\'' + key + '\')">' + renderExpenseIcon(key) + '<span>' + EXPENSE_ICON_LABELS[key] + '</span></button>').join('');
+    }
+    function selectExpenseIcon(key) {
+      if (!EXPENSE_ICONS[key]) return;
+      document.getElementById('f-icone').value = key;
+      document.getElementById('expenseIconPicker').innerHTML = renderExpenseIconPicker(key);
+      document.getElementById('expenseIconPreview').innerHTML = renderExpenseIcon(key);
+    }
+
     // ===================== MODAL =====================
     let editingId = null;
     let modalType = null;
@@ -1508,15 +1560,15 @@
               </select>
             </div>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>Data</label>
-              <input type="date" id="f-data" value="${d.data || ''}" />
-            </div>
-            <div class="form-group">
-              <label>Ícone</label>
-              <input type="text" id="f-icone" value="${(d.categoria === 'Saúde' || /dent|dente/i.test(d.nome)) ? '<svg class="tooth-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.5c-2.4 0-4 1.8-4 4.5 0 2.2 1 4.1 1.8 6.1.8 2.1 1.1 6.4 3 6.4 1.4 0 1.3-5.1 3-5.1s1.6 5.1 3 5.1c1.9 0 2.2-4.3 3-6.4.8-2 1.8-3.9 1.8-6.1 0-2.7-1.6-4.5-4-4.5-1.4 0-2.4.8-3.8.8s-2.4-.8-3.8-.8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>' : (d.icone || '💸')}" maxlength="2" />
-            </div>
+          <div class="form-group">
+            <label>Data</label>
+            <input type="date" id="f-data" value="${d.data || ''}" />
+          </div>
+          <div class="form-group">
+            <label>Escolha um ícone</label>
+            <input type="hidden" id="f-icone" value="${getExpenseIconKey(d)}" />
+            <div class="icon-picker" id="expenseIconPicker">${renderExpenseIconPicker(getExpenseIconKey(d))}</div>
+            <div class="icon-preview"><span>Selecionado:</span><span id="expenseIconPreview">${renderExpenseIcon(getExpenseIconKey(d))}</span></div>
           </div>
           <div class="form-group" id="parcelasGroup" style="display:${d.tipo==='parcelada'?'block':'none'}">
             <label>Número de parcelas</label>
@@ -1588,7 +1640,7 @@
       const categoria = document.getElementById('f-cat').value;
       const tipo = document.getElementById('f-tipo').value;
       const data = document.getElementById('f-data').value;
-      const icone = document.getElementById('f-icone').value || '💸';
+      const icone = document.getElementById('f-icone').value || 'money';
       const parcelas = tipo === 'parcelada' ? parseInt(document.getElementById('f-parcelas').value) || 3 : null;
 
       if (!nome || isNaN(valor) || valor <= 0) {
