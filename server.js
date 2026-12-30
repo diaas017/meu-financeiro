@@ -162,7 +162,7 @@ app.get(["/", "/index.html"], async (_req, res, next) => {
     const deployVersion = process.env.RENDER_GIT_COMMIT;
     const versionedHtml = deployVersion
       ? html.replace(
-          /(<meta\\s+name=["']app-build["']\\s+content=["'])[^"']+(["'])/i,
+          /(<meta\s+name=["']app-build["']\s+content=["'])[^"']+(["'])/i,
           `$1${deployVersion}$2`
         )
       : html;
