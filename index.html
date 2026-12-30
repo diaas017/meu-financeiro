@@ -23,30 +23,26 @@
     .header h1 { font-size:1.18rem; font-weight:800; letter-spacing:-.045em; }
     .header-brand { display:flex; align-items:center; gap:10px; min-width:0; }
     .header-brand-mark { width:34px; height:34px; display:grid; place-items:center; flex:0 0 34px; border-radius:11px; background:rgba(59,130,246,.17); color:#60a5fa; font-size:19px; font-weight:900; }
-    #headerRefreshButton { width:40px; height:40px; flex:0 0 40px; display:grid; place-items:center; border:1px solid var(--border); border-radius:50%; background:var(--bg-card); color:var(--text); cursor:pointer; transition:background .18s ease, transform .18s ease; }
-    #headerRefreshButton:active { transform:scale(.92); background:var(--bg-card-hover); }
-    #headerRefreshButton svg { width:20px; height:20px; }
-    #headerRefreshButton.refreshing svg { animation:pullRefreshSpin .7s linear infinite; }
     .tab-content { max-width:760px; margin:0 auto; }
     .card, .chart-card, .list-item, .auth-card, .settings-item { border-radius:15px; border-color:rgba(148,163,184,.17); }
     .chart-card { box-shadow:0 2px 12px rgba(0,0,0,.07); }
-    .bottom-nav { justify-content:space-around; border-top:1px solid var(--border); box-shadow:0 -5px 22px rgba(0,0,0,.12); }
-    .nav-item { position:relative; }
-    .nav-item.active::before { content:""; position:absolute; top:0; left:25%; right:25%; height:2px; border-radius:0 0 3px 3px; background:var(--primary); }
-    .nav-item.active svg { stroke-width:2.5; }
+    .bottom-nav { justify-content:space-around; border-top:1px solid rgba(148,163,184,.22); box-shadow:0 12px 38px rgba(0,0,0,.28); }
+    .nav-item { position:relative; border-radius:17px; transition:color .25s ease, background .25s ease, transform .25s cubic-bezier(.2,.8,.2,1); }
+    .nav-item svg { transition:transform .28s cubic-bezier(.2,.8,.2,1), filter .25s ease; }
+    .nav-item.active { background:rgba(59,130,246,.14); }
+    .nav-item.active svg { stroke-width:2.6; transform:translateY(-2px) scale(1.08); filter:drop-shadow(0 3px 7px rgba(59,130,246,.3)); }
+    .nav-item:active { transform:scale(.92); }
     @media (max-width:700px) {
       .header { min-height:58px; padding:calc(9px + env(safe-area-inset-top, 0px)) 15px 9px; }
       .header h1 { font-size:1.12rem; }
       .header-brand-mark { width:32px; height:32px; flex-basis:32px; }
-      #headerRefreshButton { width:38px; height:38px; flex-basis:38px; }
       .tab-content { padding:13px 12px 24px; }
       .summary-grid { gap:9px; }
       .card, .chart-card { border-radius:15px; }
-      .bottom-nav { height:calc(59px + var(--safe-bottom)); padding:3px 9px var(--safe-bottom); }
-      .nav-item { min-height:49px; gap:0; padding:7px 4px; font-size:0; }
-      .nav-item svg { width:25px; height:25px; }
-      .nav-item.active { color:var(--primary); }
-      .nav-item.active::before { left:28%; right:28%; }
+      .bottom-nav { left:12px; right:12px; bottom:calc(9px + var(--safe-bottom)); width:auto; max-width:520px; height:66px; margin:0 auto; padding:6px 8px; border:1px solid rgba(148,163,184,.24); border-radius:23px; background:rgba(20,31,52,.78); backdrop-filter:blur(24px) saturate(1.5); -webkit-backdrop-filter:blur(24px) saturate(1.5); box-shadow:0 10px 36px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.07); }
+      .nav-item { min-height:52px; gap:4px; padding:6px 4px; font-size:.66rem; font-weight:650; letter-spacing:-.01em; }
+      .nav-item svg { width:23px; height:23px; }
+      .nav-item.active { color:#93c5fd; background:linear-gradient(145deg,rgba(59,130,246,.23),rgba(37,99,235,.09)); box-shadow:inset 0 1px 0 rgba(147,197,253,.12),0 3px 12px rgba(37,99,235,.10); }
       .list-item { border-radius:13px; }
       #pullToRefreshIndicator { min-width:46px; min-height:46px; justify-content:center; padding:12px; border-radius:50%; background:var(--bg-card); box-shadow:0 5px 22px rgba(0,0,0,.3); }
       #pullToRefreshIndicator .pull-label { display:none; }
@@ -55,7 +51,7 @@
       #pullToRefreshIndicator .pull-spinner { display:none; }
       #pullToRefreshIndicator.refreshing .pull-spinner { display:block; width:22px; height:22px; border:2.5px solid var(--border); border-top-color:var(--primary); border-right-color:var(--primary); border-radius:50%; animation:pullRefreshSpin .65s linear infinite; }
     }
-    @media (prefers-reduced-motion: reduce) { #headerRefreshButton.refreshing svg, #pullToRefreshIndicator.refreshing .pull-spinner { animation-duration:1.8s; } }
+    @media (prefers-reduced-motion: reduce) { #pullToRefreshIndicator.refreshing .pull-spinner { animation-duration:1.8s; } }
 
     /* Atualização manual por gesto de puxar para baixo (sem interferir na sincronização em tempo real). */
     @media (max-width: 700px) {
@@ -324,7 +320,7 @@
       .card { padding: 11px 9px; }
       .item-actions { gap: 0; }
       .item-value { font-size: .82rem; }
-      .nav-item { font-size: .62rem; }
+      .nav-item { font-size: .6rem; }
     }
 
     /* Tabs content */
@@ -960,9 +956,6 @@
       <div class="header-brand-mark" aria-hidden="true">M</div>
       <h1>Meu Financeiro</h1>
     </div>
-    <button id="headerRefreshButton" type="button" onclick="refreshPageNow()" aria-label="Atualizar página" title="Atualizar página">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.55-2.6L20 12M4 12l2.85 5.6A7 7 0 0 0 18.4 15"/></svg>
-    </button>
   </header>
 
   <section id="loginGate" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
@@ -2804,13 +2797,11 @@ function importData(event) {
 
 
 
-    // Recarregamento manual com animação, independente da sincronização em tempo real.
+    // Recarregamento manual apenas pelo gesto de puxar para baixo.
     let pageRefreshInProgress = false;
     function refreshPageNow() {
       if (pageRefreshInProgress) return;
       pageRefreshInProgress = true;
-      const button = document.getElementById('headerRefreshButton');
-      if (button) { button.classList.add('refreshing'); button.disabled = true; }
       const indicator = document.getElementById('pullToRefreshIndicator');
       if (indicator) {
         indicator.classList.add('visible', 'refreshing');
