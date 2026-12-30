@@ -13,11 +13,50 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6" />
   <link rel="icon" type="image/svg+xml" href="icon.svg?v=6" />
   
-  <meta name="app-build" content="2026.12.30.14" />
+  <meta name="app-build" content="2026.12.30.15" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <style>
+    /* Visual inspirado na navegação do Instagram, mantendo identidade azul do Meu Financeiro. */
+    .header { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 18px; border-bottom:1px solid var(--border); }
+    .header h1 { font-size:1.18rem; font-weight:800; letter-spacing:-.045em; }
+    .header-brand { display:flex; align-items:center; gap:10px; min-width:0; }
+    .header-brand-mark { width:34px; height:34px; display:grid; place-items:center; flex:0 0 34px; border-radius:11px; background:rgba(59,130,246,.17); color:#60a5fa; font-size:19px; font-weight:900; }
+    #headerRefreshButton { width:40px; height:40px; flex:0 0 40px; display:grid; place-items:center; border:1px solid var(--border); border-radius:50%; background:var(--bg-card); color:var(--text); cursor:pointer; transition:background .18s ease, transform .18s ease; }
+    #headerRefreshButton:active { transform:scale(.92); background:var(--bg-card-hover); }
+    #headerRefreshButton svg { width:20px; height:20px; }
+    #headerRefreshButton.refreshing svg { animation:pullRefreshSpin .7s linear infinite; }
+    .tab-content { max-width:760px; margin:0 auto; }
+    .card, .chart-card, .list-item, .auth-card, .settings-item { border-radius:15px; border-color:rgba(148,163,184,.17); }
+    .chart-card { box-shadow:0 2px 12px rgba(0,0,0,.07); }
+    .bottom-nav { justify-content:space-around; border-top:1px solid var(--border); box-shadow:0 -5px 22px rgba(0,0,0,.12); }
+    .nav-item { position:relative; }
+    .nav-item.active::before { content:""; position:absolute; top:0; left:25%; right:25%; height:2px; border-radius:0 0 3px 3px; background:var(--primary); }
+    .nav-item.active svg { stroke-width:2.5; }
+    @media (max-width:700px) {
+      .header { min-height:58px; padding:calc(9px + env(safe-area-inset-top, 0px)) 15px 9px; }
+      .header h1 { font-size:1.12rem; }
+      .header-brand-mark { width:32px; height:32px; flex-basis:32px; }
+      #headerRefreshButton { width:38px; height:38px; flex-basis:38px; }
+      .tab-content { padding:13px 12px 24px; }
+      .summary-grid { gap:9px; }
+      .card, .chart-card { border-radius:15px; }
+      .bottom-nav { height:calc(59px + var(--safe-bottom)); padding:3px 9px var(--safe-bottom); }
+      .nav-item { min-height:49px; gap:0; padding:7px 4px; font-size:0; }
+      .nav-item svg { width:25px; height:25px; }
+      .nav-item.active { color:var(--primary); }
+      .nav-item.active::before { left:28%; right:28%; }
+      .list-item { border-radius:13px; }
+      #pullToRefreshIndicator { min-width:46px; min-height:46px; justify-content:center; padding:12px; border-radius:50%; background:var(--bg-card); box-shadow:0 5px 22px rgba(0,0,0,.3); }
+      #pullToRefreshIndicator .pull-label { display:none; }
+      #pullToRefreshIndicator .pull-arrow { width:21px; height:21px; color:var(--primary); transition:transform .12s ease; }
+      #pullToRefreshIndicator.refreshing .pull-arrow { display:none; }
+      #pullToRefreshIndicator .pull-spinner { display:none; }
+      #pullToRefreshIndicator.refreshing .pull-spinner { display:block; width:22px; height:22px; border:2.5px solid var(--border); border-top-color:var(--primary); border-right-color:var(--primary); border-radius:50%; animation:pullRefreshSpin .65s linear infinite; }
+    }
+    @media (prefers-reduced-motion: reduce) { #headerRefreshButton.refreshing svg, #pullToRefreshIndicator.refreshing .pull-spinner { animation-duration:1.8s; } }
+
     /* Atualização manual por gesto de puxar para baixo (sem interferir na sincronização em tempo real). */
     @media (max-width: 700px) {
       html { overscroll-behavior-y: contain; }
@@ -917,7 +956,13 @@
 
   <!-- Header -->
   <header class="header">
-    <h1>Visão geral</h1>
+    <div class="header-brand">
+      <div class="header-brand-mark" aria-hidden="true">M</div>
+      <h1>Meu Financeiro</h1>
+    </div>
+    <button id="headerRefreshButton" type="button" onclick="refreshPageNow()" aria-label="Atualizar página" title="Atualizar página">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.55-2.6L20 12M4 12l2.85 5.6A7 7 0 0 0 18.4 15"/></svg>
+    </button>
   </header>
 
   <section id="loginGate" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
@@ -1089,19 +1134,19 @@
 
   <!-- Bottom Navigation -->
   <nav class="bottom-nav">
-    <button class="nav-item active" data-tab="inicio" onclick="switchTab('inicio')">
+    <button class="nav-item active" data-tab="inicio" aria-label="Início" title="Início" onclick="switchTab('inicio')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       Início
     </button>
-    <button class="nav-item" data-tab="ganhos" onclick="switchTab('ganhos')">
+    <button class="nav-item" data-tab="ganhos" aria-label="Ganhos" title="Ganhos" onclick="switchTab('ganhos')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
       Ganhos
     </button>
-    <button class="nav-item" data-tab="despesas" onclick="switchTab('despesas')">
+    <button class="nav-item" data-tab="despesas" aria-label="Despesas" title="Despesas" onclick="switchTab('despesas')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
       Despesas
     </button>
-    <button class="nav-item" data-tab="perfil" onclick="switchTab('perfil')">
+    <button class="nav-item" data-tab="perfil" aria-label="Perfil" title="Perfil" onclick="switchTab('perfil')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
       Perfil
     </button>
@@ -2758,57 +2803,66 @@ function importData(event) {
     });
 
 
+
+    // Recarregamento manual com animação, independente da sincronização em tempo real.
+    let pageRefreshInProgress = false;
+    function refreshPageNow() {
+      if (pageRefreshInProgress) return;
+      pageRefreshInProgress = true;
+      const button = document.getElementById('headerRefreshButton');
+      if (button) { button.classList.add('refreshing'); button.disabled = true; }
+      const indicator = document.getElementById('pullToRefreshIndicator');
+      if (indicator) {
+        indicator.classList.add('visible', 'refreshing');
+        const label = indicator.querySelector('.pull-label');
+        if (label) label.textContent = 'Atualizando…';
+      }
+      window.setTimeout(() => window.location.reload(), 420);
+    }
+
     // Gesto de puxar para baixo para recarregar a página no celular.
-    // Independente da sincronização em tempo real e da verificação automática de versões.
     (() => {
       if (!('ontouchstart' in window) || window.matchMedia('(min-width: 701px)').matches) return;
       const indicator = document.createElement('div');
       indicator.id = 'pullToRefreshIndicator';
       indicator.setAttribute('role', 'status');
       indicator.setAttribute('aria-live', 'polite');
-      indicator.innerHTML = '<span class="pull-spinner" aria-hidden="true"></span><span class="pull-label">Puxe para atualizar</span>';
+      indicator.innerHTML = '<svg class="pull-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13"/><path d="m6 10 6 6 6-6"/><path d="M5 21h14"/></svg><span class="pull-spinner" aria-hidden="true"></span><span class="pull-label">Puxe para atualizar</span>';
       document.body.appendChild(indicator);
-
-      let startY = 0;
-      let pulling = false;
-      let refreshing = false;
+      let startY = 0, pulling = false;
       const threshold = 88;
       const label = indicator.querySelector('.pull-label');
-
+      const arrow = indicator.querySelector('.pull-arrow');
       document.addEventListener('touchstart', event => {
-        if (refreshing || event.touches.length !== 1 || window.scrollY > 0) return;
+        if (pageRefreshInProgress || event.touches.length !== 1 || window.scrollY > 0) return;
         const target = event.target;
         if (target.closest('input, textarea, select, button, a, [contenteditable="true"], .modal-overlay.open, #loginGate:not([hidden])')) return;
         startY = event.touches[0].clientY;
         if (startY > 110 + (window.visualViewport?.offsetTop || 0)) return;
         pulling = true;
-      }, { passive: true });
-
+      }, { passive:true });
       document.addEventListener('touchmove', event => {
-        if (!pulling || refreshing || event.touches.length !== 1 || window.scrollY > 0) return;
+        if (!pulling || pageRefreshInProgress || event.touches.length !== 1 || window.scrollY > 0) return;
         const distance = Math.max(0, event.touches[0].clientY - startY);
         if (distance > 12) indicator.classList.add('visible');
+        if (arrow) arrow.style.transform = 'rotate(' + Math.min(180, distance / threshold * 180) + 'deg)';
         label.textContent = distance >= threshold ? 'Solte para atualizar' : 'Puxe para atualizar';
-      }, { passive: true });
-
+      }, { passive:true });
       const finishPull = event => {
         if (!pulling) return;
-        const endY = event.changedTouches?.[0]?.clientY ?? startY;
-        const distance = endY - startY;
+        const distance = (event.changedTouches?.[0]?.clientY ?? startY) - startY;
         pulling = false;
         if (distance >= threshold && window.scrollY <= 0 &&
             !document.querySelector('.modal-overlay.open') &&
             !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) {
-          refreshing = true;
-          indicator.classList.add('visible', 'refreshing');
-          label.textContent = 'Atualizando…';
-          window.location.reload();
+          refreshPageNow();
           return;
         }
         indicator.classList.remove('visible');
+        if (arrow) arrow.style.transform = '';
       };
-      document.addEventListener('touchend', finishPull, { passive: true });
-      document.addEventListener('touchcancel', finishPull, { passive: true });
+      document.addEventListener('touchend', finishPull, { passive:true });
+      document.addEventListener('touchcancel', finishPull, { passive:true });
     })();
 
     // ===================== INIT =====================
@@ -2880,7 +2934,7 @@ if ('serviceWorker' in navigator) {
     try {
       // Versão na URL força o iOS a buscar o worker novo, evitando reutilizar
       // uma cópia antiga do script no app instalado.
-      const registration = await navigator.serviceWorker.register('./sw.js?v=13', {
+      const registration = await navigator.serviceWorker.register('./sw.js?v=14', {
         updateViaCache: 'none'
       });
       console.log('Service Worker registrado:', registration.scope);
