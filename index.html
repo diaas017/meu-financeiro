@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=5" />
   <link rel="icon" type="image/svg+xml" href="icon.svg?v=5" />
   
-  <meta name="app-build" content="2026.12.30.9" />
+  <meta name="app-build" content="2026.12.30.10" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -787,8 +787,8 @@
     .calendar-day.eve { background:rgba(196,181,253,.2); border-color:rgba(196,181,253,.42); color:#e9ddff; }
     .calendar-day-dots { display:flex; gap:3px; min-height:5px; }
     .calendar-dot { display:inline-block; width:6px; height:6px; border-radius:50%; }
-    .calendar-dot.expense { background:#2563eb; }
-    .calendar-dot.income { background:#93c5fd; }
+    .calendar-dot.expense { background:#f87171; }
+    .calendar-dot.income { background:#22c55e; }
     .calendar-legend { display:flex; gap:16px; margin:12px 0 4px; color:var(--text-muted); font-size:.72rem; }
     .calendar-legend span { display:flex; align-items:center; gap:6px; }
     .calendar-day-key { display:inline-block; width:9px; height:9px; border-radius:3px; }
@@ -806,8 +806,10 @@
     .calendar-event { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid rgba(51,65,85,.55); }
     .calendar-event:last-child { border-bottom:0; }
     .calendar-event-mark { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
-    .calendar-event-mark.expense { background:#2563eb; }
-    .calendar-event-mark.income { background:#93c5fd; }
+    .calendar-event-mark.expense { background:#f87171; }
+    .calendar-event-mark.income { background:#22c55e; }
+    .calendar-event-value.negative { color:#f87171; }
+    .calendar-event-value.positive { color:#22c55e; }
     .calendar-event-info { flex:1; min-width:0; }
     .calendar-event-name { font-size:.82rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .calendar-event-date { font-size:.7rem; color:var(--text-muted); margin-top:2px; }
@@ -2752,7 +2754,7 @@ if ('serviceWorker' in navigator) {
     try {
       // Versão na URL força o iOS a buscar o worker novo, evitando reutilizar
       // uma cópia antiga do script no app instalado.
-      const registration = await navigator.serviceWorker.register('./sw.js?v=9', {
+      const registration = await navigator.serviceWorker.register('./sw.js?v=10', {
         updateViaCache: 'none'
       });
       console.log('Service Worker registrado:', registration.scope);
