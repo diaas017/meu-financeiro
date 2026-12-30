@@ -56,7 +56,11 @@ async function requireUser(req, res, next) {
     return res.status(401).json({
       error: "Sessão inválida ou expirada.",
       detail: error.code || error.name || "AUTH_ERROR",
-      claim: error.claim || null
+      claim: error.claim || null,
+      diagnostic: {
+        issuerRecebido: tokenInfo.issuerRecebido || null,
+        issuerEsperado: tokenInfo.issuerEsperado || null
+      }
     });
   }
 }
