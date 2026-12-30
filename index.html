@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6" />
   <link rel="icon" type="image/svg+xml" href="icon.svg?v=6" />
   
-  <meta name="app-build" content="2026.12.30.11" />
+  <meta name="app-build" content="2026.12.30.12" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -2187,7 +2187,7 @@
         const email = (document.getElementById('loginEmail')?.value || document.getElementById('authEmail')?.value || '').trim();
         const password = document.getElementById('loginPassword')?.value || document.getElementById('authPassword')?.value || '';
         if (!email || !password) return showToast('Informe e-mail e senha.');
-        const result = await authClient().signIn.email({ email, password });
+        const result = await authClient().signIn.email({ email, password, rememberMe: true });
         if (result.error) throw result.error;
         await restoreAuthSession();
       } catch (error) { showAuthError(error); }
