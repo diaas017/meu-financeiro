@@ -687,6 +687,45 @@
       .month-sidebar .month-btn { min-width: 0 !important; }
     }
 
+
+    /* Calendário de compromissos */
+    .calendar-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+    .calendar-month { color:var(--text-muted); font-size:.8rem; text-transform:capitalize; }
+    .calendar-weekdays, .calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+    .calendar-weekdays { margin:8px 0; }
+    .calendar-weekdays span { text-align:center; color:var(--text-muted); font-size:.68rem; font-weight:700; }
+    .calendar-day {
+      position:relative; min-width:0; min-height:39px; border:1px solid transparent;
+      border-radius:9px; background:rgba(148,163,184,.07); color:var(--text);
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:3px; font-size:.8rem; cursor:pointer;
+    }
+    .calendar-day.empty { background:transparent; cursor:default; }
+    .calendar-day.selected { border-color:var(--primary); background:rgba(59,130,246,.2); }
+    .calendar-day.today { color:#93c5fd; font-weight:800; }
+    .calendar-day-dots { display:flex; gap:3px; min-height:5px; }
+    .calendar-dot { display:inline-block; width:6px; height:6px; border-radius:50%; }
+    .calendar-dot.expense { background:#ef4444; }
+    .calendar-dot.income { background:#22c55e; }
+    .calendar-legend { display:flex; gap:16px; margin:12px 0 4px; color:var(--text-muted); font-size:.72rem; }
+    .calendar-legend span { display:flex; align-items:center; gap:6px; }
+    .calendar-events { border-top:1px solid var(--border); margin-top:12px; padding-top:12px; }
+    .calendar-events-title { font-size:.82rem; font-weight:700; margin-bottom:9px; }
+    .calendar-event { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid rgba(51,65,85,.55); }
+    .calendar-event:last-child { border-bottom:0; }
+    .calendar-event-mark { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .calendar-event-mark.expense { background:#ef4444; }
+    .calendar-event-mark.income { background:#22c55e; }
+    .calendar-event-info { flex:1; min-width:0; }
+    .calendar-event-name { font-size:.82rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .calendar-event-date { font-size:.7rem; color:var(--text-muted); margin-top:2px; }
+    .calendar-event-value { font-size:.8rem; font-weight:700; white-space:nowrap; }
+    .calendar-empty { color:var(--text-muted); font-size:.8rem; padding:8px 0; }
+    @media (max-width:700px) {
+      .calendar-day { min-height:36px; }
+      .calendar-weekdays, .calendar-grid { gap:4px; }
+    }
+
   </style>
 </head>
 <body>
@@ -716,11 +755,20 @@
           <canvas id="pieChart"></canvas>
         </div>
       </div>
-      <div class="chart-card">
-        <div class="chart-title">Despesas por Categoria</div>
-        <div class="chart-container">
-          <canvas id="categoryChart"></canvas>
+      <div class="chart-card calendar-card">
+        <div class="calendar-heading">
+          <div class="chart-title">Compromissos do mês</div>
+          <div class="calendar-month" id="calendarMonthLabel"></div>
         </div>
+        <div class="calendar-weekdays">
+          <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+        </div>
+        <div class="calendar-grid" id="commitmentCalendar"></div>
+        <div class="calendar-legend">
+          <span><i class="calendar-dot expense"></i> Despesa</span>
+          <span><i class="calendar-dot income"></i> Ganho</span>
+        </div>
+        <div class="calendar-events" id="calendarEvents"></div>
       </div>
       <div class="chart-card">
         <div class="chart-title">Evolução Mensal</div>
@@ -996,11 +1044,10 @@
     }
 
     // ===================== CHARTS (Chart.js) =====================
-    let pieChart, categoryChart, evolutionChart;
+    let pieChart, evolutionChart;
 
     function destroyCharts() {
       if (pieChart) pieChart.destroy();
-      if (categoryChart) categoryChart.destroy();
       if (evolutionChart) evolutionChart.destroy();
     }
 
@@ -1033,37 +1080,6 @@
             }
           },
           cutout: '60%'
-        }
-      });
-
-      // --- Category bar ---
-      const byCat = {};
-      despesas.forEach(d => {
-        byCat[d.categoria] = (byCat[d.categoria] || 0) + Number(d.valor);
-      });
-      const catLabels = Object.keys(byCat);
-      const catValues = Object.values(byCat);
-
-      categoryChart = new Chart(document.getElementById('categoryChart'), {
-        type: 'bar',
-        data: {
-          labels: catLabels.length ? catLabels : ['Sem dados'],
-          datasets: [{
-            label: 'Valor',
-            data: catValues.length ? catValues : [0],
-            backgroundColor: '#3b82f6',
-            borderRadius: 8,
-            maxBarThickness: 40
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
-            y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#334155' } }
-          }
         }
       });
 
@@ -1211,6 +1227,7 @@
    function renderAll() {
   renderMonthSelector();
   renderSummary();
+  renderCommitmentCalendar();
 
   try {
     if (typeof Chart !== 'undefined') {
@@ -1224,6 +1241,108 @@
   renderDespesas();
   renderProfile();
 }
+
+    // ===================== CALENDÁRIO DE COMPROMISSOS =====================
+    let selectedCalendarDay = null;
+
+    function getCalendarEvents() {
+      const events = [];
+      const month = state.currentMonth;
+      const year = state.currentYear;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      state.despesas.forEach(item => {
+        if (!item.data) return;
+        const original = new Date(item.data + 'T12:00:00');
+        if (Number.isNaN(original.getTime())) return;
+        const recurring = item.recorrencia === 'mensal' || item.tipo === 'fixa' || item.tipo === 'parcelada';
+        if (!recurring && (item.mes !== month || item.ano !== year)) return;
+        const day = original.getDate();
+        if (day > daysInMonth) return;
+        const amount = item.tipo === 'parcelada'
+          ? Number(item.valorParcela || item.valor / (item.parcelas || 1))
+          : Number(item.valor);
+        events.push({
+          day, type:'expense', name:item.nome, value:amount,
+          date:new Date(year, month, day)
+        });
+      });
+
+      state.ganhos.forEach(item => {
+        if (!item.data) return;
+        const original = new Date(item.data + 'T12:00:00');
+        if (Number.isNaN(original.getTime())) return;
+        if (item.frequencia !== 'mensal' && (item.mes !== month || item.ano !== year)) return;
+        const day = original.getDate();
+        if (day > daysInMonth) return;
+        events.push({
+          day, type:'income', name:item.nome, value:Number(item.valor),
+          date:new Date(year, month, day)
+        });
+      });
+
+      return events.sort((a,b) => a.day - b.day || (a.type === 'expense' ? -1 : 1));
+    }
+
+    function renderCommitmentCalendar() {
+      const grid = document.getElementById('commitmentCalendar');
+      if (!grid) return;
+      const year = state.currentYear;
+      const month = state.currentMonth;
+      const firstWeekday = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const today = new Date();
+      const events = getCalendarEvents();
+      const eventDays = new Set(events.map(event => event.day));
+
+      if (!selectedCalendarDay || selectedCalendarDay.year !== year || selectedCalendarDay.month !== month) {
+        const todayIsInMonth = today.getFullYear() === year && today.getMonth() === month;
+        const upcoming = events.find(event => !todayIsInMonth || event.day >= today.getDate());
+        selectedCalendarDay = {
+          year, month,
+          day: upcoming ? upcoming.day : (todayIsInMonth ? today.getDate() : 1)
+        };
+      }
+
+      document.getElementById('calendarMonthLabel').textContent = MONTHS[month] + ' ' + year;
+      let html = '';
+      for (let i = 0; i < firstWeekday; i++) html += '<div class="calendar-day empty"></div>';
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dayEvents = events.filter(event => event.day === day);
+        const dots = [];
+        if (dayEvents.some(event => event.type === 'expense')) dots.push('<i class="calendar-dot expense"></i>');
+        if (dayEvents.some(event => event.type === 'income')) dots.push('<i class="calendar-dot income"></i>');
+        const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
+        const selected = selectedCalendarDay.day === day;
+        html += '<button type="button" class="calendar-day' + (isToday ? ' today' : '') + (selected ? ' selected' : '') + '" onclick="selectCalendarDay(' + day + ')" aria-label="' + day + ' de ' + MONTHS[month] + '">' +
+          '<span>' + day + '</span><span class="calendar-day-dots">' + dots.join('') + '</span></button>';
+      }
+      grid.innerHTML = html;
+
+      const selectedEvents = events.filter(event => event.day === selectedCalendarDay.day);
+      const dateLabel = selectedCalendarDay.day + ' de ' + MONTHS[month];
+      const list = selectedEvents.length ? selectedEvents.map(event =>
+        '<div class="calendar-event"><i class="calendar-event-mark ' + event.type + '"></i>' +
+        '<div class="calendar-event-info"><div class="calendar-event-name">' + escapeCalendarText(event.name) + '</div>' +
+        '<div class="calendar-event-date">' + (event.type === 'expense' ? 'Despesa' : 'Ganho') + '</div></div>' +
+        '<div class="calendar-event-value ' + (event.type === 'expense' ? 'negative' : 'positive') + '">' +
+        (event.type === 'expense' ? '− ' : '+ ') + formatMoney(event.value) + '</div></div>'
+      ).join('') : '<div class="calendar-empty">Nenhum compromisso nesta data.</div>';
+      document.getElementById('calendarEvents').innerHTML =
+        '<div class="calendar-events-title">' + dateLabel + '</div>' + list;
+    }
+
+    function escapeCalendarText(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+      }[char]));
+    }
+
+    function selectCalendarDay(day) {
+      selectedCalendarDay = { year:state.currentYear, month:state.currentMonth, day };
+      renderCommitmentCalendar();
+    }
+
     // ===================== TABS =====================
     function openMonthDrawer() {
       const sidebar = document.getElementById('monthSidebar');
