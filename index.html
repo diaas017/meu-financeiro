@@ -10,10 +10,10 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="description" content="Controle financeiro pessoal - ganhos, despesas e saldo" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
-  <link rel="icon" type="image/svg+xml" href="icon.svg?v=3" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg?v=4" />
   
-  <meta name="app-build" content="2026.12.30.6" />
+  <meta name="app-build" content="2026.12.30.7" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -1129,7 +1129,11 @@
           considerarFeriados: state.considerarFeriados
         }));
       }
-      if (currentUser && cloudSyncReady) pushCloudData();
+      if (currentUser && cloudSyncReady) {
+        cloudLocalRevision++;
+        cloudHasLocalChanges = true;
+        pushCloudData();
+      }
     }
 
     // ===================== HELPERS =====================
@@ -2007,6 +2011,12 @@
     let appUnlocked = false;
     let cloudSyncReady = false;
     let cloudSaveTimer = null;
+    let cloudLocalRevision = 0;
+    let cloudHasLocalChanges = false;
+    let cloudWriteInFlight = false;
+    let lastCloudUpdatedAt = null;
+    let cloudPollInFlight = false;
+    let cloudRealtimeTimer = null;
 
     function authClient() {
       if (!window.neonAuthClient) throw new Error('O sistema de login ainda está carregando. Tente novamente.');
@@ -2304,8 +2314,16 @@
         profile: cloud.data?.profile || accountProfile,
         considerarFeriados: cloud.data?.considerarFeriados === true
       };
-      cloudSyncReady = true;
+      lastCloudUpdatedAt = cloud.updatedAt ? new Date(cloud.updatedAt).getTime() : null;
+      cloudSyncReady = false;
       saveData();
+      cloudSyncReady = true;
+      if (!cloud.data) {
+        cloudHasLocalChanges = true;
+        cloudLocalRevision++;
+        pushCloudData();
+      }
+      startCloudRealtimeSync();
       renderAll();
       appUnlocked = true;
       await refreshAuthUI();
@@ -2325,8 +2343,11 @@
             despesas: state.despesas,
             profile: state.profile,
             currentMonth: state.currentMonth,
-            currentYear: state.currentYear
+            currentYear: state.currentYear,
+            considerarFeriados: state.considerarFeriados
           };
+          const revisionBeingSaved = cloudLocalRevision;
+          cloudWriteInFlight = true;
           const response = await fetch('/api/data', {
             method: 'PUT',
             headers: {
@@ -2335,13 +2356,70 @@
             },
             body: JSON.stringify({ data })
           });
-          if (!response.ok) throw new Error('Falha ao salvar na nuvem.');
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Falha ao salvar na nuvem.');
+          if (result.updatedAt) lastCloudUpdatedAt = new Date(result.updatedAt).getTime();
+          if (revisionBeingSaved === cloudLocalRevision) cloudHasLocalChanges = false;
           document.getElementById('cloudSyncStatus').textContent = 'Tudo salvo na nuvem';
         } catch (error) {
           console.error('Erro na sincronização:', error);
           document.getElementById('cloudSyncStatus').textContent = 'Falha na nuvem — dados locais preservados';
+        } finally {
+          cloudWriteInFlight = false;
         }
       }, 500);
+    }
+
+    // Sincronização quase em tempo real entre dispositivos da mesma conta.
+    // O servidor continua sendo a fonte oficial; alterações locais nunca são sobrescritas enquanto não forem salvas.
+    function startCloudRealtimeSync() {
+      if (cloudRealtimeTimer) return;
+      cloudRealtimeTimer = window.setInterval(checkCloudForRemoteChanges, 3000);
+      window.addEventListener('online', checkCloudForRemoteChanges);
+      window.addEventListener('focus', checkCloudForRemoteChanges);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkCloudForRemoteChanges();
+      });
+    }
+
+    async function checkCloudForRemoteChanges() {
+      if (!currentUser || !cloudSyncReady || cloudPollInFlight || cloudHasLocalChanges || cloudWriteInFlight || cloudSaveTimer || document.visibilityState !== 'visible') return;
+      cloudPollInFlight = true;
+      try {
+        const token = await getAuthToken();
+        const response = await fetch('/api/data', {
+          cache: 'no-store',
+          headers: { Authorization: 'Bearer ' + token, 'Cache-Control': 'no-cache' }
+        });
+        if (!response.ok) throw new Error('Não foi possível verificar atualizações da nuvem.');
+        const remote = await response.json();
+        const remoteUpdatedAt = remote.updatedAt ? new Date(remote.updatedAt).getTime() : null;
+        if (!remote.data || !remoteUpdatedAt || remoteUpdatedAt === lastCloudUpdatedAt) return;
+        if (cloudHasLocalChanges || cloudWriteInFlight || cloudSaveTimer) return;
+
+        state = {
+          ...state,
+          ganhos: Array.isArray(remote.data.ganhos) ? remote.data.ganhos : [],
+          despesas: Array.isArray(remote.data.despesas) ? remote.data.despesas : [],
+          profile: remote.data.profile || state.profile,
+          currentMonth: remote.data.currentMonth ?? state.currentMonth,
+          currentYear: remote.data.currentYear ?? state.currentYear,
+          considerarFeriados: remote.data.considerarFeriados === true
+        };
+        lastCloudUpdatedAt = remoteUpdatedAt;
+        const storageKey = getUserStorageKey();
+        if (storageKey) localStorage.setItem(storageKey, JSON.stringify({
+          ganhos: state.ganhos, despesas: state.despesas, profile: state.profile,
+          currentMonth: state.currentMonth, currentYear: state.currentYear,
+          considerarFeriados: state.considerarFeriados
+        }));
+        renderAll();
+        document.getElementById('cloudSyncStatus').textContent = 'Atualizado em tempo real';
+      } catch (error) {
+        console.warn('Sincronização automática:', error);
+      } finally {
+        cloudPollInFlight = false;
+      }
     }
 
     window.addEventListener('neon-auth-ready', () => {
