@@ -84,6 +84,41 @@ app.get("/api/data", requireUser, async (req, res) => {
   }
 });
 
+app.delete("/api/account", requireUser, async (req, res) => {
+  const apiKey = process.env.NEON_API_KEY;
+  const projectId = "shy-grass-01628337";
+  const branchId = "br-wispy-recipe-b6uvqv9j";
+
+  if (!apiKey) {
+    return res.status(503).json({ error: "A exclusão de conta não está configurada no servidor." });
+  }
+
+  try {
+    const deleteAuthUser = await fetch(
+      `https://console.neon.tech/api/v2/projects/${projectId}/branches/${branchId}/auth/users/${encodeURIComponent(req.userId)}`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          Accept: "application/json"
+        }
+      }
+    );
+
+    if (!deleteAuthUser.ok && deleteAuthUser.status !== 204) {
+      const details = await deleteAuthUser.text();
+      console.error("Neon API não conseguiu excluir o usuário:", deleteAuthUser.status, details);
+      return res.status(502).json({ error: "Não foi possível excluir a conta de acesso. Nenhum dado financeiro foi apagado." });
+    }
+
+    await pool.query("DELETE FROM public.user_financial_data WHERE user_id = $1", [req.userId]);
+    return res.json({ ok: true });
+  } catch (error) {
+    console.error("Erro ao excluir conta e dados:", error);
+    return res.status(500).json({ error: "Não foi possível concluir a exclusão da conta." });
+  }
+});
+
 app.delete("/api/data", requireUser, async (req, res) => {
   try {
     await pool.query("DELETE FROM public.user_financial_data WHERE user_id = $1", [req.userId]);
