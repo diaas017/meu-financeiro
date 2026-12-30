@@ -1790,19 +1790,22 @@
     }
 
     async function getAuthToken() {
-      // getSession() busca a sessão atual e renova o JWT quando necessário.
-      const sessionResult = await authClient().getSession();
+      const client = authClient();
+      const sessionResult = await client.getSession();
       if (sessionResult.error) throw sessionResult.error;
 
-      const user = sessionResult.data?.user;
-      const token = sessionResult.data?.session?.token;
-      if (!user || !token) {
+      if (!sessionResult.data?.user) {
         currentUser = null;
         cloudSyncReady = false;
         throw new Error('Sua sessão expirou. Entre novamente na sua conta.');
       }
 
-      return token;
+      // O cliente padrão do Neon Auth fornece o JWT atualizado por token().
+      const tokenResult = await client.token();
+      if (tokenResult.error || !tokenResult.data?.token) {
+        throw (tokenResult.error || new Error('Não foi possível obter um token válido.'));
+      }
+      return tokenResult.data.token;
     }
 
     async function restoreAuthSession() {
