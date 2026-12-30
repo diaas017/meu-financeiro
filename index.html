@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6" />
   <link rel="icon" type="image/svg+xml" href="icon.svg?v=6" />
   
-  <meta name="app-build" content="2026.12.30.12" />
+  <meta name="app-build" content="2026.12.30.13" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -2785,7 +2785,7 @@ if ('serviceWorker' in navigator) {
     try {
       // Versão na URL força o iOS a buscar o worker novo, evitando reutilizar
       // uma cópia antiga do script no app instalado.
-      const registration = await navigator.serviceWorker.register('./sw.js?v=11', {
+      const registration = await navigator.serviceWorker.register('./sw.js?v=12', {
         updateViaCache: 'none'
       });
       console.log('Service Worker registrado:', registration.scope);
