@@ -10,10 +10,10 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="description" content="Controle financeiro pessoal - ganhos, despesas e saldo" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="icon.svg?v=2" />
-  <link rel="icon" type="image/svg+xml" href="icon.svg?v=2" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg?v=3" />
   
-  <meta name="app-build" content="2026.12.30.5" />
+  <meta name="app-build" content="2026.12.30.6" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -29,7 +29,7 @@
     .login-box .auth-input { margin: 7px 0; }
     .login-box .auth-actions { grid-template-columns: 1fr 1fr; margin-top: 12px; }
     .login-box .btn { min-height: 46px; }
-    #loginStatus { min-height: 20px; margin-top: 12px; color: #fca5a5; font-size: .82rem; text-align: center; }
+    #loginStatus { min-height: 20px; margin-top: 12px; color: #93c5fd; font-size: .82rem; text-align: center; }
     .login-secure-note { margin-top: 14px; color: #94a3b8; font-size: .75rem; text-align: center; }
     :root {
       --bg: #0f172a;
@@ -39,7 +39,7 @@
       --primary-dark: #2563eb;
       --success: #60a5fa;
       --danger: #60a5fa;
-      --warning: #f59e0b;
+      --warning: #93c5fd;
       --text: #f1f5f9;
       --text-muted: #94a3b8;
       --border: #334155;
@@ -675,8 +675,8 @@
       text-transform: uppercase;
     }
     .badge-fixed { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
-    .badge-variable { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
-    .badge-installment { background: rgba(139, 92, 246, 0.2); color: #a78bfa; }
+    .badge-variable { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
+    .badge-installment { background: rgba(59, 130, 246, 0.2); color: #bfdbfe; }
 
     /* Toast */
     .toast {
@@ -794,10 +794,10 @@
     .calendar-day-key.weekend, .calendar-day-key.holiday { background:#3b82f6; }
     .calendar-day-key.eve { background:#93c5fd; }
     .calendar-holiday-setting { display:flex; align-items:center; justify-content:flex-end; gap:9px; margin:10px 0 12px; color:var(--text-muted); font-size:.8rem; }
-    .calendar-switch { position:relative; width:44px; height:26px; flex:0 0 44px; padding:0; border:0; border-radius:999px; background:#475569; cursor:pointer; transition:background .2s; }
-    .calendar-switch::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .2s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
-    .calendar-switch[aria-checked="true"] { background:var(--success); }
-    .calendar-switch[aria-checked="true"]::after { transform:translateX(18px); }
+    .calendar-switch { position:relative; width:44px; height:26px; flex:0 0 44px; padding:0; border:0; border-radius:999px; background:#475569; cursor:pointer; transition:background-color .28s ease, box-shadow .28s ease; }
+    .calendar-switch::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .28s cubic-bezier(.2,.8,.2,1); box-shadow:0 1px 3px rgba(0,0,0,.3); }
+    .calendar-switch[aria-checked="true"] { background:var(--primary); box-shadow:0 0 0 3px rgba(59,130,246,.14); }
+    .calendar-switch[aria-checked="true"]::after { transform:translateX(18px) scale(1.04); }
     .calendar-switch:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
     .calendar-events { border-top:1px solid var(--border); margin-top:12px; padding-top:12px; }
     .calendar-events-title { font-size:.82rem; font-weight:700; margin-bottom:9px; }
@@ -934,8 +934,8 @@
           </div>
         </div>
         <div class="calendar-holiday-setting">
-          <span>Considerar feriados nacionais e estaduais de SP</span>
-          <button type="button" class="calendar-switch" role="switch" aria-label="Considerar feriados" aria-checked="${state.considerarFeriados?'true':'false'}" onclick="toggleCalendarHolidays(!state.considerarFeriados)"></button>
+          <span>Considerar feriados</span>
+          <button type="button" class="calendar-switch" role="switch" aria-label="Considerar feriados" aria-checked="false" onclick="toggleCalendarHolidays(!state.considerarFeriados)"></button>
         </div>
         <div class="calendar-weekdays">
           <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
@@ -944,8 +944,9 @@
         <div class="calendar-legend">
           <span><i class="calendar-dot expense"></i> Despesa</span>
           <span><i class="calendar-dot income"></i> Ganho</span>
-          <span><i class="calendar-day-key weekend"></i> Fim de semana / feriado</span>
-          ${state.considerarFeriados?'<span><i class="calendar-day-key eve"></i> Véspera</span>':''}
+          <span><i class="calendar-day-key weekend"></i> Fim de semana</span>
+          <span><i class="calendar-day-key holiday"></i> Feriado</span>
+          <span><i class="calendar-day-key eve"></i> Véspera</span>
         </div>
         <div class="calendar-events" id="calendarEvents"></div>
         <div class="calendar-note">Despesas variáveis não têm data definida e não aparecem neste calendário.</div>
@@ -1345,7 +1346,7 @@
               label: 'Ganhos',
               data: ganhosData,
               borderColor: '#60a5fa',
-              backgroundColor: 'rgba(34,197,94,0.1)',
+              backgroundColor: 'rgba(59,130,246,0.1)',
               tension: 0.3,
               fill: false
             },
@@ -1353,7 +1354,7 @@
               label: 'Despesas',
               data: despesasData,
               borderColor: '#3b82f6',
-              backgroundColor: 'rgba(239,68,68,0.1)',
+              backgroundColor: 'rgba(96,165,250,0.1)',
               tension: 0.3,
               fill: false
             },
@@ -1393,7 +1394,7 @@
       }
       list.innerHTML = items.map(g => `
         <div class="list-item">
-          <div class="item-icon" style="background:rgba(34,197,94,0.15)">💵</div>
+          <div class="item-icon" style="background:rgba(59,130,246,0.15)">💵</div>
           <div class="item-info">
             <div class="item-name">${g.nome}</div>
             <div class="item-meta">${g.frequencia || 'única'} · ${g.diaUtil ? g.diaUtil + 'º dia útil' : (g.data || '')}</div>
@@ -1420,7 +1421,7 @@
                       '<span class="badge badge-variable">Variável</span>';
         return `
         <div class="list-item">
-          <div class="item-icon" style="background:rgba(239,68,68,0.12)">${renderExpenseIcon(d.icone, d.categoria, d.nome)}</div>
+          <div class="item-icon" style="background:rgba(96,165,250,0.12)">${renderExpenseIcon(d.icone, d.categoria, d.nome)}</div>
           <div class="item-info">
             <div class="item-name">${d.nome} ${badge}</div>
             <div class="item-meta">${d.categoria} · ${d.data || ''}${d.tipo === 'parcelada' ? ' · Total: ' + formatMoney(d.valorTotal || d.valor * (d.parcelas || 1)) : ''}</div>
@@ -1506,6 +1507,8 @@
     function renderCommitmentCalendar() {
       const grid = document.getElementById('commitmentCalendar');
       if (!grid) return;
+      const holidaySwitch = document.querySelector('.calendar-switch');
+      if (holidaySwitch) holidaySwitch.setAttribute('aria-checked', String(Boolean(state.considerarFeriados)));
       const year = state.currentYear;
       const month = state.currentMonth;
       const firstWeekday = new Date(year, month, 1).getDay();
@@ -2668,7 +2671,7 @@ if ('serviceWorker' in navigator) {
     try {
       // Versão na URL força o iOS a buscar o worker novo, evitando reutilizar
       // uma cópia antiga do script no app instalado.
-      const registration = await navigator.serviceWorker.register('./sw.js?v=7', {
+      const registration = await navigator.serviceWorker.register('./sw.js?v=8', {
         updateViaCache: 'none'
       });
       console.log('Service Worker registrado:', registration.scope);
