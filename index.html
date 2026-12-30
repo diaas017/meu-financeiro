@@ -794,7 +794,44 @@
       .calendar-weekdays, .calendar-grid { gap:4px; }
     }
 
-  </style>
+  
+    /* Ajuste extra para impedir que o layout ultrapasse a largura do celular */
+    @media (max-width: 700px) {
+      html, body {
+        max-width: 100%;
+        overflow-x: clip;
+      }
+      body > * {
+        max-width: 100%;
+      }
+      .header, .tab-content, .month-sidebar,
+      .charts-section, .chart-card, .summary-grid,
+      .list, .list-item, .section-header,
+      .auth-card, .profile-header {
+        min-width: 0;
+        max-width: 100%;
+      }
+      .chart-container, .pie-layout, canvas {
+        min-width: 0;
+        max-width: 100%;
+      }
+      #loginGate {
+        width: 100%;
+        max-width: 100%;
+        padding: 16px;
+      }
+      .login-box {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 24px 16px;
+      }
+      .month-sidebar.open {
+        width: min(280px, 82vw) !important;
+        max-width: 82vw;
+      }
+    }
+</style>
 </head>
 <body class="auth-locked">
   <!-- Painel lateral de meses -->
