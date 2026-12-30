@@ -30,7 +30,7 @@ async function requireUser(req, res, next) {
     const token = header.startsWith("Bearer ") ? header.slice(7) : "";
     if (!token) return res.status(401).json({ error: "Faça login para continuar." });
 
-    const { payload } = await jwtVerify(token, JWKS, { issuer: new URL(authBaseUrl).origin });
+    const { payload } = await jwtVerify(token, JWKS, { issuer: authBaseUrl.replace(/\/+$/, "") });
     if (!payload.sub || typeof payload.sub !== "string") {
       return res.status(401).json({ error: "Sessão inválida." });
     }
