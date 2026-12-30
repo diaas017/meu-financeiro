@@ -300,6 +300,46 @@
 
     .chart-container.tall { height: 260px; }
 
+    .pie-layout {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+    .pie-layout .chart-container {
+      flex: 1 1 58%;
+      min-width: 0;
+      max-width: 280px;
+    }
+    .pie-legend {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      min-width: 112px;
+    }
+    .pie-legend > div {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: .82rem;
+      white-space: nowrap;
+    }
+    .pie-legend i {
+      display: block;
+      width: 9px;
+      height: 9px;
+      flex: 0 0 9px;
+      border-radius: 50%;
+      background: var(--dot-color);
+    }
+    @media (max-width: 380px) {
+      .pie-layout { gap: 10px; }
+      .pie-legend { min-width: 100px; gap: 11px; }
+      .pie-legend > div { font-size: .75rem; }
+    }
+
     /* List items */
     .section-header {
       display: flex;
@@ -751,8 +791,16 @@
     <div class="charts-section">
       <div class="chart-card">
         <div class="chart-title">Distribuição Financeira</div>
-        <div class="chart-container">
-          <canvas id="pieChart"></canvas>
+        <div class="pie-layout">
+          <div class="chart-container">
+            <canvas id="pieChart"></canvas>
+          </div>
+          <div class="pie-legend" aria-label="Legenda da distribuição financeira">
+            <div><i style="--dot-color:#22c55e"></i><span>Ganhos</span></div>
+            <div><i style="--dot-color:#ef4444"></i><span>Despesas</span></div>
+            <div><i style="--dot-color:#3b82f6"></i><span>Livre</span></div>
+            <div><i style="--dot-color:#8b5cf6"></i><span>Economizado</span></div>
+          </div>
         </div>
       </div>
       <div class="chart-card calendar-card">
@@ -1074,10 +1122,7 @@
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: {
-              position: 'bottom',
-              labels: { color: '#94a3b8', padding: 12, font: { size: 11 } }
-            }
+            legend: { display: false }
           },
           cutout: '60%'
         }
