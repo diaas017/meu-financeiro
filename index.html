@@ -437,6 +437,13 @@
       flex-shrink: 0;
     }
 
+.item-icon svg {
+      width: 25px;
+      height: 25px;
+      display: block;
+      flex: 0 0 25px;
+    }
+
     .item-info {
       flex: 1;
       min-width: 0;
@@ -1135,7 +1142,7 @@
         return d.mes === state.currentMonth && d.ano === state.currentYear;
       }).map(d => {
         if (d.tipo === 'parcelada' && d.parcelas) {
-          return { ...d, valor: d.valorParcela || (d.valor / d.parcelas) };
+          return { ...d, valorTotal: Number(d.valor), valor: Number(d.valorParcela || (d.valor / d.parcelas)) };
         }
         return d;
       });
@@ -1392,9 +1399,9 @@
           <div class="item-icon" style="background:rgba(239,68,68,0.12)">${renderExpenseIcon(d.icone, d.categoria, d.nome)}</div>
           <div class="item-info">
             <div class="item-name">${d.nome} ${badge}</div>
-            <div class="item-meta">${d.categoria} · ${d.data || ''}</div>
+            <div class="item-meta">${d.categoria} · ${d.data || ''}${d.tipo === 'parcelada' ? ' · Total: ' + formatMoney(d.valorTotal || d.valor * (d.parcelas || 1)) : ''}</div>
           </div>
-          <div class="item-value negative">${formatMoney(d.valor)}</div>
+          <div class="item-value negative">${formatMoney(d.valor)}${d.tipo === 'parcelada' ? '<small style="display:block;font-size:.68rem;color:var(--text-muted);font-weight:400">por parcela</small>' : ''}</div>
           <div class="item-actions">
             <button class="icon-btn" onclick="editDespesa('${d.id}')"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <button class="icon-btn" onclick="deleteDespesa('${d.id}')">🗑️</button>
