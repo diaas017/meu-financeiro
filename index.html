@@ -1682,7 +1682,11 @@
           </div>
           <div class="form-group" id="expenseDateGroup" style="display:${d.tipo==='variavel'?'none':'block'}">
             <label>Data</label>
-            <input type="date" id="f-data" value="${d.tipo==='variavel'?'':(d.data || '')}" />
+            <select id="f-data-mode" onchange="toggleExpenseDateMode()" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:1rem;margin-bottom:8px;display:${d.tipo==='fixa'?'block':'none'}">
+              <option value="defined" ${d.data?'selected':''}>Escolher data</option>
+              <option value="undefined" ${!d.data?'selected':''}>A definir</option>
+            </select>
+            <input type="date" id="f-data" value="${d.tipo==='variavel'?'':(d.data || '')}" style="display:${d.tipo==='fixa'&&!d.data?'none':'block'}" />
           </div>
           <div class="form-group">
             <label>Escolha um ícone</label>
@@ -1707,7 +1711,18 @@
       const tipo = document.getElementById('f-tipo').value;
       document.getElementById('parcelasGroup').style.display = tipo === 'parcelada' ? 'block' : 'none';
       document.getElementById('expenseDateGroup').style.display = tipo === 'variavel' ? 'none' : 'block';
+      const mode = document.getElementById('f-data-mode');
+      mode.style.display = tipo === 'fixa' ? 'block' : 'none';
       if (tipo === 'variavel') document.getElementById('f-data').value = '';
+      if (tipo === 'fixa' && !document.getElementById('f-data').value) mode.value = 'undefined';
+      if (tipo === 'parcelada') document.getElementById('f-data').style.display = 'block';
+    }
+
+    function toggleExpenseDateMode() {
+      const mode = document.getElementById('f-data-mode').value;
+      const dateInput = document.getElementById('f-data');
+      dateInput.style.display = mode === 'undefined' ? 'none' : 'block';
+      if (mode === 'undefined') dateInput.value = '';
     }
 
     function closeModal(e) {
@@ -1761,7 +1776,8 @@
       const valor = parseFloat(document.getElementById('f-valor').value);
       const categoria = document.getElementById('f-cat').value;
       const tipo = document.getElementById('f-tipo').value;
-      const data = tipo === 'variavel' ? '' : document.getElementById('f-data').value;
+      const data = tipo === 'variavel' || (tipo === 'fixa' && document.getElementById('f-data-mode').value === 'undefined')
+        ? '' : document.getElementById('f-data').value;
       const icone = document.getElementById('f-icone').value || 'money';
       const parcelas = tipo === 'parcelada' ? parseInt(document.getElementById('f-parcelas').value) || 3 : null;
 
