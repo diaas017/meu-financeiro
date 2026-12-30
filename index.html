@@ -1790,8 +1790,20 @@
     }
 
     async function getAuthToken() {
-      const result = await authClient().token();
-      if (result.error || !result.data?.token) throw (result.error || new Error('Não foi possível validar sua sessão.'));
+      const client = authClient();
+
+      // Atualiza a sessão antes de solicitar o JWT, evitando reutilizar
+      // um token de acesso expirado durante sincronizações prolongadas.
+      const sessionResult = await client.getSession();
+      if (sessionResult.error) throw sessionResult.error;
+      if (!sessionResult.data?.user) {
+        throw new Error('Sua sessão expirou. Entre novamente na sua conta.');
+      }
+
+      const result = await client.token();
+      if (result.error || !result.data?.token) {
+        throw (result.error || new Error('Não foi possível obter um token válido.'));
+      }
       return result.data.token;
     }
 
