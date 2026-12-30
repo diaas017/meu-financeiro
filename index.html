@@ -2509,7 +2509,7 @@ if ('serviceWorker' in navigator) {
     try {
       // Versão na URL força o iOS a buscar o worker novo, evitando reutilizar
       // uma cópia antiga do script no app instalado.
-      const registration = await navigator.serviceWorker.register('./sw.js?v=6', {
+      const registration = await navigator.serviceWorker.register('./sw.js?v=7', {
         updateViaCache: 'none'
       });
       console.log('Service Worker registrado:', registration.scope);
@@ -2534,7 +2534,7 @@ if ('serviceWorker' in navigator) {
       });
 
       await checkForUpdates();
-      window.setInterval(checkForUpdates, 30 * 1000);
+      window.setInterval(checkForUpdates, 15 * 1000);
       window.addEventListener('online', checkForUpdates);
       window.addEventListener('focus', checkForUpdates);
       window.addEventListener('pageshow', checkForUpdates);
