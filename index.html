@@ -620,15 +620,84 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* Dashboard de meses: gaveta disponível somente em Ganhos e Despesas */
+    body { padding-left: 0 !important; }
+    .month-sidebar {
+      position: fixed !important;
+      inset: 0 auto 0 0 !important;
+      width: min(280px, 82vw) !important;
+      height: 100dvh !important;
+      min-height: 100dvh !important;
+      padding: 22px 14px !important;
+      z-index: 220 !important;
+      transform: translateX(-105%);
+      transition: transform .28s ease;
+      box-shadow: 18px 0 40px rgba(0,0,0,.28);
+      border-right: 1px solid var(--border) !important;
+      border-bottom: 0 !important;
+    }
+    .month-sidebar.open { transform: translateX(0); }
+    .month-sidebar .sidebar-brand { display: block !important; }
+    .month-sidebar .sidebar-label { text-align: left !important; padding: 0 10px 10px !important; }
+    .month-sidebar .month-selector {
+      flex-direction: column !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      gap: 5px !important;
+    }
+    .month-sidebar .month-btn {
+      width: 100% !important;
+      min-width: 0 !important;
+      min-height: 42px !important;
+      text-align: left !important;
+    }
+    .month-drawer-toggle {
+      display: none;
+      position: fixed;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 210;
+      border: 1px solid var(--border);
+      border-left: 0;
+      border-radius: 0 12px 12px 0;
+      padding: 13px 9px;
+      background: #1e293b;
+      color: var(--text);
+      font-size: .78rem;
+      font-weight: 700;
+      writing-mode: vertical-rl;
+      cursor: pointer;
+      box-shadow: 4px 0 16px rgba(0,0,0,.2);
+    }
+    body[data-active-tab="ganhos"] .month-drawer-toggle,
+    body[data-active-tab="despesas"] .month-drawer-toggle { display: block; }
+    .month-drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 215;
+      background: rgba(0,0,0,.55);
+    }
+    .month-drawer-backdrop.open { display: block; }
+    @media (max-width: 700px) {
+      .month-sidebar { width: min(280px, 82vw) !important; }
+      .month-sidebar .month-selector { flex-direction: column !important; }
+      .month-sidebar .month-btn { min-width: 0 !important; }
+    }
+
   </style>
 </head>
 <body>
   <!-- Painel lateral de meses -->
-  <aside class="month-sidebar">
+  <aside class="month-sidebar" id="monthSidebar">
     <div class="sidebar-brand">Meu Financeiro</div>
     <div class="sidebar-label">Selecionar mês</div>
     <div class="month-selector" id="monthSelector"></div>
   </aside>
+  <div class="month-drawer-backdrop" id="monthDrawerBackdrop" onclick="closeMonthDrawer()"></div>
+  <button class="month-drawer-toggle" id="monthDrawerToggle" type="button" onclick="toggleMonthDrawer()" aria-label="Abrir seleção de mês">Meses</button>
 
   <!-- Header -->
   <header class="header">
@@ -1156,7 +1225,48 @@
   renderProfile();
 }
     // ===================== TABS =====================
+    function openMonthDrawer() {
+      const sidebar = document.getElementById('monthSidebar');
+      if (!['ganhos', 'despesas'].includes(document.body.dataset.activeTab)) return;
+      sidebar.classList.add('open');
+      document.getElementById('monthDrawerBackdrop').classList.add('open');
+      document.getElementById('monthDrawerToggle').setAttribute('aria-label', 'Fechar seleção de mês');
+    }
+
+    function closeMonthDrawer() {
+      document.getElementById('monthSidebar').classList.remove('open');
+      document.getElementById('monthDrawerBackdrop').classList.remove('open');
+      document.getElementById('monthDrawerToggle').setAttribute('aria-label', 'Abrir seleção de mês');
+    }
+
+    function toggleMonthDrawer() {
+      const sidebar = document.getElementById('monthSidebar');
+      sidebar.classList.contains('open') ? closeMonthDrawer() : openMonthDrawer();
+    }
+
+    // Gesto de arrastar da borda esquerda para abrir e para a esquerda para fechar.
+    let drawerTouchStart = null;
+    document.addEventListener('touchstart', event => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      drawerTouchStart = { x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+
+    document.addEventListener('touchend', event => {
+      if (!drawerTouchStart) return;
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - drawerTouchStart.x;
+      const dy = touch.clientY - drawerTouchStart.y;
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        if (dx > 0 && drawerTouchStart.x < 28) openMonthDrawer();
+        else if (dx < 0 && document.getElementById('monthSidebar').classList.contains('open')) closeMonthDrawer();
+      }
+      drawerTouchStart = null;
+    }, { passive: true });
+
     function switchTab(tab) {
+      document.body.dataset.activeTab = tab;
+      closeMonthDrawer();
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
       document.getElementById('tab-' + tab).classList.add('active');
@@ -1605,6 +1715,7 @@ function importData(event) {
     }
 
     // ===================== INIT =====================
+    document.body.dataset.activeTab = 'inicio';
     loadData();
     renderAll();
 
