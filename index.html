@@ -10,10 +10,10 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="description" content="Controle financeiro pessoal - ganhos, despesas e saldo" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
-  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
-  <meta name="app-build" content="2026.12.30.4" />
+  <link rel="apple-touch-icon" href="icon.svg?v=2" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg?v=2" />
+  
+  <meta name="app-build" content="2026.12.30.5" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -37,8 +37,8 @@
       --bg-card-hover: #334155;
       --primary: #3b82f6;
       --primary-dark: #2563eb;
-      --success: #22c55e;
-      --danger: #ef4444;
+      --success: #60a5fa;
+      --danger: #60a5fa;
       --warning: #f59e0b;
       --text: #f1f5f9;
       --text-muted: #94a3b8;
@@ -404,7 +404,7 @@
     }
     .btn-primary:active { background: var(--primary-dark); }
     .btn-danger {
-      background: rgba(239, 68, 68, 0.15);
+      background: rgba(59, 130, 246, 0.15);
       color: var(--danger);
     }
     .btn-ghost {
@@ -630,7 +630,7 @@
       width: 80px;
       height: 80px;
       border-radius: 50%;
-      background: linear-gradient(135deg, var(--primary), #8b5cf6);
+      background: linear-gradient(135deg, var(--primary), #93c5fd);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -786,8 +786,8 @@
     .calendar-day.eve { background:rgba(96,165,250,.2); border-color:rgba(96,165,250,.38); color:#bfdbfe; }
     .calendar-day-dots { display:flex; gap:3px; min-height:5px; }
     .calendar-dot { display:inline-block; width:6px; height:6px; border-radius:50%; }
-    .calendar-dot.expense { background:#ef4444; }
-    .calendar-dot.income { background:#22c55e; }
+    .calendar-dot.expense { background:#2563eb; }
+    .calendar-dot.income { background:#93c5fd; }
     .calendar-legend { display:flex; gap:16px; margin:12px 0 4px; color:var(--text-muted); font-size:.72rem; }
     .calendar-legend span { display:flex; align-items:center; gap:6px; }
     .calendar-day-key { display:inline-block; width:9px; height:9px; border-radius:3px; }
@@ -804,8 +804,8 @@
     .calendar-event { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid rgba(51,65,85,.55); }
     .calendar-event:last-child { border-bottom:0; }
     .calendar-event-mark { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
-    .calendar-event-mark.expense { background:#ef4444; }
-    .calendar-event-mark.income { background:#22c55e; }
+    .calendar-event-mark.expense { background:#2563eb; }
+    .calendar-event-mark.income { background:#93c5fd; }
     .calendar-event-info { flex:1; min-width:0; }
     .calendar-event-name { font-size:.82rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .calendar-event-date { font-size:.7rem; color:var(--text-muted); margin-top:2px; }
@@ -915,10 +915,10 @@
             <canvas id="pieChart"></canvas>
           </div>
           <div class="pie-legend" aria-label="Legenda da distribuição financeira">
-            <div><i style="--dot-color:#22c55e"></i><span>Ganhos</span></div>
-            <div><i style="--dot-color:#ef4444"></i><span>Despesas</span></div>
+            <div><i style="--dot-color:#60a5fa"></i><span>Ganhos</span></div>
+            <div><i style="--dot-color:#3b82f6"></i><span>Despesas</span></div>
             <div><i style="--dot-color:#3b82f6"></i><span>Livre</span></div>
-            <div><i style="--dot-color:#8b5cf6"></i><span>Economizado</span></div>
+            <div><i style="--dot-color:#93c5fd"></i><span>Economizado</span></div>
           </div>
         </div>
       </div>
@@ -1281,7 +1281,7 @@
         labels: ['Ganhos', 'Despesas', 'Livre', 'Economizado'],
         datasets: [{
           data: [t.ganhos, t.despesas, livre, t.economizado],
-          backgroundColor: ['#22c55e', '#ef4444', '#3b82f6', '#8b5cf6'],
+          backgroundColor: ['#3b82f6', '#60a5fa', '#2563eb', '#93c5fd'],
           borderWidth: 0
         }]
       };
@@ -1344,7 +1344,7 @@
             {
               label: 'Ganhos',
               data: ganhosData,
-              borderColor: '#22c55e',
+              borderColor: '#60a5fa',
               backgroundColor: 'rgba(34,197,94,0.1)',
               tension: 0.3,
               fill: false
@@ -1352,7 +1352,7 @@
             {
               label: 'Despesas',
               data: despesasData,
-              borderColor: '#ef4444',
+              borderColor: '#3b82f6',
               backgroundColor: 'rgba(239,68,68,0.1)',
               tension: 0.3,
               fill: false
