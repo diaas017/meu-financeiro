@@ -17,6 +17,19 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <style>
+    body.auth-locked > :not(#loginGate) { display: none !important; }
+    #loginGate { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 24px; background: #0f172a; overflow-y: auto; }
+    #loginGate[hidden] { display: none !important; }
+    .login-box { width: 100%; max-width: 410px; padding: 28px 22px; background: #1e293b; border: 1px solid #334155; border-radius: 22px; box-shadow: 0 24px 70px rgba(0,0,0,.35); }
+    .login-brand { text-align: center; margin-bottom: 24px; }
+    .login-brand-mark { width: 58px; height: 58px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 18px; background: rgba(59,130,246,.16); color: #60a5fa; font-size: 28px; font-weight: 800; }
+    .login-brand h1 { font-size: 1.45rem; margin-bottom: 7px; }
+    .login-brand p { color: #94a3b8; font-size: .9rem; line-height: 1.45; }
+    .login-box .auth-input { margin: 7px 0; }
+    .login-box .auth-actions { grid-template-columns: 1fr 1fr; margin-top: 12px; }
+    .login-box .btn { min-height: 46px; }
+    #loginStatus { min-height: 20px; margin-top: 12px; color: #fca5a5; font-size: .82rem; text-align: center; }
+    .login-secure-note { margin-top: 14px; color: #94a3b8; font-size: .75rem; text-align: center; }
     :root {
       --bg: #0f172a;
       --bg-card: #1e293b;
@@ -777,7 +790,7 @@
 
   </style>
 </head>
-<body>
+<body class="auth-locked">
   <!-- Painel lateral de meses -->
   <aside class="month-sidebar" id="monthSidebar">
     <div class="sidebar-brand">Meu Financeiro</div>
@@ -791,6 +804,25 @@
   <header class="header">
     <h1>Visão geral</h1>
   </header>
+
+  <section id="loginGate" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="login-box">
+      <div class="login-brand">
+        <div class="login-brand-mark">$</div>
+        <h1 id="loginTitle">Meu Financeiro</h1>
+        <p>Entre na sua conta para acessar seus ganhos, despesas e compromissos.</p>
+      </div>
+      <input class="auth-input" id="loginEmail" type="email" autocomplete="username" placeholder="Seu e-mail" aria-label="Seu e-mail" />
+      <input class="auth-input" id="loginPassword" type="password" autocomplete="current-password" placeholder="Sua senha" aria-label="Sua senha" />
+      <div class="auth-actions">
+        <button class="btn btn-primary" onclick="signInWithEmail()">Entrar</button>
+        <button class="btn btn-ghost" onclick="signUpWithEmail()">Criar conta</button>
+      </div>
+      <button class="btn btn-ghost" style="width:100%;margin-top:10px;border:1px solid var(--border)" onclick="signInWithGoogle()">Continuar com Google</button>
+      <p id="loginStatus" aria-live="polite">Verificando sua sessão...</p>
+      <p class="login-secure-note">Seus dados financeiros ficam protegidos por login.</p>
+    </div>
+  </section>
 
   <!-- Tab: Início -->
   <div class="tab-content active" id="tab-inicio">
@@ -1710,6 +1742,7 @@
     // ===================== PROFILE =====================
     // ===================== AUTH E SINCRONIZAÇÃO =====================
     let currentUser = null;
+    let appUnlocked = false;
     let cloudSyncReady = false;
     let cloudSaveTimer = null;
 
@@ -1720,12 +1753,18 @@
 
     function showAuthError(error) {
       console.error(error);
-      showToast(error?.message || 'Não foi possível concluir o login.');
+      const message = error?.message || 'Não foi possível concluir o login.';
+      const status = document.getElementById('loginStatus');
+      if (status) status.textContent = message;
+      showToast(message);
     }
 
     async function refreshAuthUI() {
       const signedOut = document.getElementById('authSignedOut');
       const signedIn = document.getElementById('authSignedIn');
+      const gate = document.getElementById('loginGate');
+      if (gate) gate.hidden = appUnlocked;
+      document.body.classList.toggle('auth-locked', !appUnlocked);
       if (!signedOut || !signedIn) return;
       signedOut.style.display = currentUser ? 'none' : 'block';
       signedIn.style.display = currentUser ? 'block' : 'none';
@@ -1737,8 +1776,8 @@
 
     async function signInWithEmail() {
       try {
-        const email = document.getElementById('authEmail').value.trim();
-        const password = document.getElementById('authPassword').value;
+        const email = (document.getElementById('loginEmail')?.value || document.getElementById('authEmail')?.value || '').trim();
+        const password = document.getElementById('loginPassword')?.value || document.getElementById('authPassword')?.value || '';
         if (!email || !password) return showToast('Informe e-mail e senha.');
         const result = await authClient().signIn.email({ email, password });
         if (result.error) throw result.error;
@@ -1748,8 +1787,8 @@
 
     async function signUpWithEmail() {
       try {
-        const email = document.getElementById('authEmail').value.trim();
-        const password = document.getElementById('authPassword').value;
+        const email = (document.getElementById('loginEmail')?.value || document.getElementById('authEmail')?.value || '').trim();
+        const password = document.getElementById('loginPassword')?.value || document.getElementById('authPassword')?.value || '';
         if (!email || !password) return showToast('Informe e-mail e senha.');
         if (password.length < 8) return showToast('Use uma senha com pelo menos 8 caracteres.');
         const result = await authClient().signUp.email({
@@ -1775,6 +1814,7 @@
       try {
         await authClient().signOut();
         currentUser = null;
+        appUnlocked = false;
         cloudSyncReady = false;
         await refreshAuthUI();
         showToast('Você saiu da conta.');
@@ -1812,8 +1852,13 @@
       const sessionResult = await authClient().getSession();
       if (sessionResult.error) throw sessionResult.error;
       currentUser = sessionResult.data?.user || null;
+      appUnlocked = false;
       await refreshAuthUI();
-      if (!currentUser) return;
+      if (!currentUser) {
+        const status = document.getElementById('loginStatus');
+        if (status) status.textContent = 'Entre para continuar.';
+        return;
+      }
 
       cloudSyncReady = false;
       const localSnapshot = {
@@ -1848,6 +1893,8 @@
       cloudSyncReady = true;
       saveData();
       renderAll();
+      appUnlocked = true;
+      await refreshAuthUI();
       document.getElementById('cloudSyncStatus').textContent = 'Sincronização ativa';
       if (!cloud.data) showToast('Dados locais enviados para sua conta.');
       else showToast('Dados sincronizados.');
