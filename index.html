@@ -1582,6 +1582,7 @@
       closeModal();
       window.calendarCommitmentDate = date;
       openModal(type);
+      window.calendarCommitmentDate = '';
       const dateInput = document.getElementById('f-data');
       if (dateInput) dateInput.value = date;
       if (type === 'ganho') {
