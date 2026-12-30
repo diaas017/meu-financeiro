@@ -39,10 +39,10 @@
       .tab-content { padding:13px 12px 24px; }
       .summary-grid { gap:9px; }
       .card, .chart-card { border-radius:15px; }
-      .bottom-nav { left:50%; right:auto; bottom:calc(16px + var(--safe-bottom)); transform:translateX(-50%); width:calc(100% - 56px); max-width:360px; height:54px; margin:0; padding:4px 7px; border:1px solid rgba(148,163,184,.2); border-radius:19px; background:rgba(15,23,42,.94); backdrop-filter:blur(22px) saturate(1.35); -webkit-backdrop-filter:blur(22px) saturate(1.35); box-shadow:0 8px 26px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.06); }
-      .nav-item { min-height:44px; gap:3px; padding:4px 3px; font-size:.62rem; font-weight:650; letter-spacing:-.01em; }
-      .nav-item svg { width:21px; height:21px; }
-      .nav-item.active { color:#93c5fd; background:linear-gradient(145deg,rgba(59,130,246,.23),rgba(37,99,235,.09)); box-shadow:inset 0 1px 0 rgba(147,197,253,.12),0 3px 12px rgba(37,99,235,.10); }
+      .bottom-nav { left:50%; right:auto; bottom:calc(13px + var(--safe-bottom)); transform:translateX(-50%); width:calc(100% - 76px); max-width:330px; height:44px; margin:0; padding:2px 5px; border:1px solid rgba(148,163,184,.13); border-radius:16px; background:rgba(15,23,42,.66); backdrop-filter:blur(28px) saturate(1.45); -webkit-backdrop-filter:blur(28px) saturate(1.45); box-shadow:0 5px 20px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.045); }
+       .nav-item { min-height:38px; gap:2px; padding:3px 2px; font-size:.58rem; font-weight:600; letter-spacing:-.01em; }
+       .nav-item svg { width:19px; height:19px; }
+       .nav-item.active { color:#93c5fd; background:rgba(59,130,246,.13); box-shadow:inset 0 1px 0 rgba(147,197,253,.08); }
       .list-item { border-radius:13px; }
       #pullToRefreshIndicator { min-width:46px; min-height:46px; justify-content:center; padding:12px; border-radius:50%; background:var(--bg-card); box-shadow:0 5px 22px rgba(0,0,0,.3); }
       #pullToRefreshIndicator .pull-label { display:none; }
@@ -56,6 +56,11 @@
     /* Atualização manual por gesto de puxar para baixo (sem interferir na sincronização em tempo real). */
     @media (max-width: 700px) {
       html { overscroll-behavior-y: contain; }
+      #pullToRefreshIndicator { width:46px !important; height:46px !important; min-width:46px !important; min-height:46px !important; padding:0 !important; display:flex !important; align-items:center !important; justify-content:center !important; border:1px solid rgba(148,163,184,.24) !important; border-radius:50% !important; background:rgba(15,23,42,.9) !important; color:#fff !important; box-shadow:0 5px 18px rgba(0,0,0,.28) !important; }
+      #pullToRefreshIndicator .pull-arrow { display:block !important; width:23px !important; height:23px !important; color:#fff !important; opacity:1 !important; visibility:visible !important; }
+      #pullToRefreshIndicator.refreshing .pull-arrow { display:none !important; }
+      #pullToRefreshIndicator .pull-spinner { display:none !important; width:25px !important; height:25px !important; border:2.5px solid rgba(255,255,255,.25) !important; border-top-color:#fff !important; border-right-color:#fff !important; border-radius:50% !important; }
+      #pullToRefreshIndicator.refreshing .pull-spinner { display:block !important; animation:pullRefreshSpin .65s linear infinite !important; }
       #pullToRefreshIndicator {
         position: fixed;
         z-index: 100001;
@@ -2825,17 +2830,16 @@ function importData(event) {
       const label = indicator.querySelector('.pull-label');
       const arrow = indicator.querySelector('.pull-arrow');
       document.addEventListener('touchstart', event => {
-        if (pageRefreshInProgress || event.touches.length !== 1 || window.scrollY > 0) return;
+        if (pageRefreshInProgress || event.touches.length !== 1 || (window.scrollY || document.documentElement.scrollTop || 0) > 0) return;
         const target = event.target;
         if (target.closest('input, textarea, select, button, a, [contenteditable="true"], .modal-overlay.open, #loginGate:not([hidden])')) return;
         startY = event.touches[0].clientY;
-        if (startY > 110 + (window.visualViewport?.offsetTop || 0)) return;
         pulling = true;
       }, { passive:true });
       document.addEventListener('touchmove', event => {
-        if (!pulling || pageRefreshInProgress || event.touches.length !== 1 || window.scrollY > 0) return;
+        if (!pulling || pageRefreshInProgress || event.touches.length !== 1 || (window.scrollY || document.documentElement.scrollTop || 0) > 0) return;
         const distance = Math.max(0, event.touches[0].clientY - startY);
-        if (distance > 12) indicator.classList.add('visible');
+        if (distance > 5) indicator.classList.add('visible');
         if (arrow) arrow.style.transform = 'rotate(' + Math.min(180, distance / threshold * 180) + 'deg)';
         label.textContent = distance >= threshold ? 'Solte para atualizar' : 'Puxe para atualizar';
       }, { passive:true });
@@ -2843,7 +2847,7 @@ function importData(event) {
         if (!pulling) return;
         const distance = (event.changedTouches?.[0]?.clientY ?? startY) - startY;
         pulling = false;
-        if (distance >= threshold && window.scrollY <= 0 &&
+        if (distance >= threshold && (window.scrollY || document.documentElement.scrollTop || 0) <= 0 &&
             !document.querySelector('.modal-overlay.open') &&
             !document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) {
           refreshPageNow();
