@@ -89,6 +89,11 @@
       padding: 0 10px 10px;
       text-transform: uppercase;
     }
+    .year-filter { display:none; padding:0 2px 8px; }
+    body[data-active-tab="ganhos"] .year-filter,
+    body[data-active-tab="despesas"] .year-filter { display:block; }
+    .year-filter label { display:block; color:var(--text-muted); font-size:.72rem; margin:0 0 5px 4px; }
+    .year-filter select { width:100%; padding:9px 10px; border:1px solid var(--border); border-radius:9px; background:var(--bg-card); color:var(--text); font-size:.88rem; }
     .month-selector {
       display: flex;
       flex-direction: column;
@@ -795,6 +800,10 @@
   <aside class="month-sidebar" id="monthSidebar">
     <div class="sidebar-brand">Meu Financeiro</div>
     <div class="sidebar-label">Selecionar mês</div>
+    <div class="year-filter">
+      <label for="yearSelector">Ano</label>
+      <select id="yearSelector" onchange="selectYear(this.value)"></select>
+    </div>
     <div class="month-selector" id="monthSelector"></div>
   </aside>
   <div class="month-drawer-backdrop" id="monthDrawerBackdrop" onclick="closeMonthDrawer()"></div>
@@ -854,8 +863,11 @@
       </div>
       <div class="chart-card calendar-card">
         <div class="calendar-heading">
-          <div class="chart-title">Compromissos do mês</div>
-          <div class="calendar-month" id="calendarMonthLabel"></div>
+          <div>
+            <div class="chart-title">Compromissos do mês</div>
+            <div class="calendar-month" id="calendarMonthLabel"></div>
+          </div>
+          <button type="button" class="btn btn-ghost" onclick="goToNextMonth()" style="border:1px solid var(--border);white-space:nowrap">Próximo mês →</button>
         </div>
         <div class="calendar-weekdays">
           <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
@@ -1101,10 +1113,45 @@
       el.innerHTML = MONTHS.map((m,i) =>
         `<button class="month-btn ${i === state.currentMonth ? 'active' : ''}" onclick="selectMonth(${i})">${m.slice(0,3)}</button>`
       ).join('');
+
+      const yearSelect = document.getElementById('yearSelector');
+      if (yearSelect) {
+        const years = new Set();
+        const thisYear = new Date().getFullYear();
+        for (let year = thisYear - 5; year <= thisYear + 5; year++) years.add(year);
+        years.add(state.currentYear);
+        [...state.ganhos, ...state.despesas].forEach(item => {
+          if (Number.isInteger(Number(item.ano))) years.add(Number(item.ano));
+          if (Number.isInteger(Number(item.anoInicio))) years.add(Number(item.anoInicio));
+        });
+        yearSelect.innerHTML = [...years].sort((a,b) => a-b)
+          .map(year => `<option value="${year}" ${year === state.currentYear ? 'selected' : ''}>${year}</option>`)
+          .join('');
+        yearSelect.value = String(state.currentYear);
+      }
     }
 
     function selectMonth(m) {
       state.currentMonth = m;
+      saveData();
+      renderAll();
+    }
+
+    function selectYear(year) {
+      const parsed = Number(year);
+      if (!Number.isInteger(parsed) || parsed < 1900 || parsed > 2200) return;
+      state.currentYear = parsed;
+      saveData();
+      renderAll();
+    }
+
+    function goToNextMonth() {
+      if (state.currentMonth === 11) {
+        state.currentMonth = 0;
+        state.currentYear += 1;
+      } else {
+        state.currentMonth += 1;
+      }
       saveData();
       renderAll();
     }
