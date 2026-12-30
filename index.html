@@ -1992,8 +1992,13 @@
     }
 
     async function restoreAuthSession() {
-      const sessionResult = await authClient().getSession();
-      if (sessionResult.error) throw sessionResult.error;
+      let sessionResult;
+      try {
+        sessionResult = await authClient().getSession();
+        if (sessionResult.error) throw sessionResult.error;
+      } catch (error) {
+        throw new Error('Falha ao conectar ao Neon Auth: ' + (error?.message || 'erro de conexão'));
+      }
       currentUser = sessionResult.data?.user || null;
       appUnlocked = false;
       await refreshAuthUI();
@@ -2005,10 +2010,20 @@
 
       cloudSyncReady = false;
       // Não misturar dados locais de outra sessão/conta com os dados da nuvem.
-      const token = await getAuthToken();
-      const response = await fetch('/api/data', {
-        headers: { Authorization: 'Bearer ' + token }
-      });
+      let token;
+      try {
+        token = await getAuthToken();
+      } catch (error) {
+        throw new Error('Falha ao validar a sessão no Neon Auth: ' + (error?.message || 'erro de autenticação'));
+      }
+      let response;
+      try {
+        response = await fetch('/api/data', {
+          headers: { Authorization: 'Bearer ' + token }
+        });
+      } catch (error) {
+        throw new Error('Falha de conexão com o servidor do Meu Financeiro: ' + (error?.message || 'servidor indisponível'));
+      }
       const responseText = await response.text();
       let cloud;
       try { cloud = responseText ? JSON.parse(responseText) : {}; }
