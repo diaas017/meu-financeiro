@@ -47,6 +47,63 @@
       min-height: 100dvh;
       overflow-x: hidden;
       padding-bottom: calc(70px + var(--safe-bottom));
+      padding-left: 224px;
+    }
+
+    /* Painel lateral de meses */
+    .month-sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 208px;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      padding: 22px 14px;
+      background: #111c31;
+      border-right: 1px solid var(--border);
+    }
+    .sidebar-brand {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      padding: 2px 8px 22px;
+    }
+    .sidebar-label {
+      color: var(--text-muted);
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      padding: 0 10px 10px;
+      text-transform: uppercase;
+    }
+    .month-selector {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      overflow-y: auto;
+      min-height: 0;
+      padding: 0 2px 8px;
+      scrollbar-width: thin;
+    }
+    .month-btn {
+      width: 100%;
+      flex-shrink: 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      text-align: left;
+      font-size: .88rem;
+      font-weight: 550;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .month-btn:hover { background: rgba(148,163,184,.08); color: var(--text); }
+    .month-btn.active {
+      background: rgba(59,130,246,.18);
+      border-color: rgba(59,130,246,.35);
+      color: #93c5fd;
     }
 
     /* Header */
@@ -66,32 +123,35 @@
       letter-spacing: -0.02em;
     }
 
-    .month-selector {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-      scrollbar-width: none;
-    }
-    .month-selector::-webkit-scrollbar { display: none; }
-
-    .month-btn {
-      flex-shrink: 0;
-      padding: 8px 14px;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    .month-btn.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: white;
+    @media (max-width: 700px) {
+      body { padding-left: 76px; }
+      .month-sidebar {
+        width: 68px;
+        padding: 16px 6px;
+      }
+      .sidebar-brand {
+        font-size: .62rem;
+        line-height: 1.25;
+        text-align: center;
+        padding: 4px 0 18px;
+        overflow-wrap: anywhere;
+      }
+      .sidebar-label {
+        font-size: .52rem;
+        letter-spacing: .04em;
+        text-align: center;
+        padding: 0 0 8px;
+      }
+      .month-selector { gap: 4px; }
+      .month-btn {
+        text-align: center;
+        padding: 10px 2px;
+        font-size: .68rem;
+        border-radius: 8px;
+      }
+      .header { padding: 14px 14px 12px; }
+      .header h1 { font-size: 1.15rem; }
+      .tab-content { padding-left: 12px; padding-right: 12px; }
     }
 
     /* Tabs content */
@@ -493,10 +553,16 @@
   </style>
 </head>
 <body>
+  <!-- Painel lateral de meses -->
+  <aside class="month-sidebar">
+    <div class="sidebar-brand">Meu Financeiro</div>
+    <div class="sidebar-label">Selecionar mês</div>
+    <div class="month-selector" id="monthSelector"></div>
+  </aside>
+
   <!-- Header -->
   <header class="header">
-    <h1>Meu Financeiro</h1>
-    <div class="month-selector" id="monthSelector"></div>
+    <h1>Visão geral</h1>
   </header>
 
   <!-- Tab: Início -->
