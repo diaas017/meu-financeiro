@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
-  <meta name="app-build" content="2026.12.30.2" />
+  <meta name="app-build" content="2026.12.30.3" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -782,12 +782,25 @@
     .calendar-day.empty { background:transparent; cursor:default; }
     .calendar-day.selected { border-color:var(--primary); background:rgba(59,130,246,.2); }
     .calendar-day.today { color:#93c5fd; font-weight:800; }
+    .calendar-day.weekend { background:rgba(139,92,246,.13); border-color:rgba(139,92,246,.22); }
+    .calendar-day.holiday { background:rgba(239,68,68,.16); border-color:rgba(239,68,68,.42); color:#fca5a5; }
+    .calendar-day.eve { background:rgba(245,158,11,.15); border-color:rgba(245,158,11,.4); color:#fcd34d; }
     .calendar-day-dots { display:flex; gap:3px; min-height:5px; }
     .calendar-dot { display:inline-block; width:6px; height:6px; border-radius:50%; }
     .calendar-dot.expense { background:#ef4444; }
     .calendar-dot.income { background:#22c55e; }
     .calendar-legend { display:flex; gap:16px; margin:12px 0 4px; color:var(--text-muted); font-size:.72rem; }
     .calendar-legend span { display:flex; align-items:center; gap:6px; }
+    .calendar-day-key { display:inline-block; width:9px; height:9px; border-radius:3px; }
+    .calendar-day-key.weekend { background:#8b5cf6; }
+    .calendar-day-key.holiday { background:#ef4444; }
+    .calendar-day-key.eve { background:#f59e0b; }
+    .calendar-holiday-setting { display:flex; align-items:center; justify-content:flex-end; gap:9px; margin:10px 0 12px; color:var(--text-muted); font-size:.8rem; }
+    .calendar-switch { position:relative; width:44px; height:26px; flex:0 0 44px; padding:0; border:0; border-radius:999px; background:#475569; cursor:pointer; transition:background .2s; }
+    .calendar-switch::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .2s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+    .calendar-switch[aria-checked="true"] { background:var(--success); }
+    .calendar-switch[aria-checked="true"]::after { transform:translateX(18px); }
+    .calendar-switch:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
     .calendar-events { border-top:1px solid var(--border); margin-top:12px; padding-top:12px; }
     .calendar-events-title { font-size:.82rem; font-weight:700; margin-bottom:9px; }
     .calendar-event { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid rgba(51,65,85,.55); }
@@ -922,10 +935,10 @@
             <button type="button" class="btn btn-ghost" onclick="goToNextMonth()" style="border:1px solid var(--border);white-space:nowrap">Próximo mês →</button>
           </div>
         </div>
-        <label style="display:flex;align-items:center;justify-content:flex-end;gap:9px;margin:10px 0 12px;font-size:.8rem;color:var(--text-muted);cursor:pointer">
-          <input type="checkbox" id="calendarConsiderarFeriados" ${state.considerarFeriados?'checked':''} onchange="toggleCalendarHolidays(this.checked)" style="width:18px;height:18px;accent-color:var(--primary)" />
-          Considerar feriados nacionais e estaduais de SP
-        </label>
+        <div class="calendar-holiday-setting">
+          <span>Considerar feriados nacionais e estaduais de SP</span>
+          <button type="button" class="calendar-switch" role="switch" aria-label="Considerar feriados" aria-checked="${state.considerarFeriados?'true':'false'}" onclick="toggleCalendarHolidays(!state.considerarFeriados)"></button>
+        </div>
         <div class="calendar-weekdays">
           <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
         </div>
@@ -933,6 +946,8 @@
         <div class="calendar-legend">
           <span><i class="calendar-dot expense"></i> Despesa</span>
           <span><i class="calendar-dot income"></i> Ganho</span>
+          <span><i class="calendar-day-key weekend"></i> Fim de semana</span>
+          ${state.considerarFeriados?'<span><i class="calendar-day-key holiday"></i> Feriado</span><span><i class="calendar-day-key eve"></i> Véspera</span>':''}
         </div>
         <div class="calendar-events" id="calendarEvents"></div>
         <div class="calendar-note">Despesas variáveis não têm data definida e não aparecem neste calendário.</div>
@@ -1518,9 +1533,14 @@
         const dots = [];
         if (dayEvents.some(event => event.type === 'expense')) dots.push('<i class="calendar-dot expense"></i>');
         if (dayEvents.some(event => event.type === 'income')) dots.push('<i class="calendar-dot income"></i>');
+        const date = new Date(year, month, day);
+        const holidayType = state.considerarFeriados ? getCalendarHolidayType(date) : '';
+        const isWeekend = date.getDay() === 0 || date.getDay() === 6;
         const isToday = today.getFullYear() === year && today.getMonth() === month && today.getDate() === day;
         const selected = selectedCalendarDay.day === day;
-        html += '<button type="button" class="calendar-day' + (isToday ? ' today' : '') + (selected ? ' selected' : '') + '" onclick="selectCalendarDay(' + day + ')" aria-label="' + day + ' de ' + MONTHS[month] + '">' +
+        const dayClass = holidayType ? ' ' + holidayType : (isWeekend ? ' weekend' : '');
+        const dayDescription = holidayType === 'holiday' ? 'feriado' : holidayType === 'eve' ? 'véspera de feriado' : isWeekend ? 'fim de semana' : 'dia útil';
+        html += '<button type="button" class="calendar-day' + dayClass + (isToday ? ' today' : '') + (selected ? ' selected' : '') + '" onclick="selectCalendarDay(' + day + ')" aria-label="' + day + ' de ' + MONTHS[month] + ', ' + dayDescription + '" title="' + dayDescription + '">' +
           '<span>' + day + '</span><span class="calendar-day-dots">' + dots.join('') + '</span></button>';
       }
       grid.innerHTML = html;
@@ -1846,12 +1866,20 @@
     function getFeriadosSaoPaulo(year) {
       const dates = [
         [0,1], [3,21], [4,1], [6,9], [8,7], [9,12],
-        [10,2], [10,15], [10,20], [11,24], [11,25], [11,31]
+        [10,2], [10,15], [10,20], [11,25]
       ].map(([month,day]) => new Date(year,month,day).toDateString());
       const easter = getEasterDate(year);
       const goodFriday = new Date(year,easter.getMonth(),easter.getDate()-2);
       dates.push(goodFriday.toDateString());
       return new Set(dates);
+    }
+
+    function getCalendarHolidayType(date) {
+      const month = date.getMonth();
+      const day = date.getDate();
+      if (getFeriadosSaoPaulo(date.getFullYear()).has(date.toDateString())) return 'holiday';
+      if ((month === 11 && (day === 24 || day === 31)) || (month === 0 && day === 31)) return 'eve';
+      return '';
     }
 
     function getGanhoDateForMonth(item, year, month) {
