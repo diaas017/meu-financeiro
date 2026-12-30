@@ -2086,17 +2086,21 @@
       const button = document.querySelector('#modalBody button[onclick="deleteAccountPermanently()"]');
       if (button) { button.disabled = true; button.textContent = 'Excluindo conta...'; }
       try {
-        // Preserve um JWT válido para remover o registro financeiro mesmo após o Auth encerrar a sessão.
+        // Revalida a senha na autenticação antes de solicitar a exclusão administrativa.
+        const verification = await authClient().signIn.email({
+          email: currentUser.email,
+          password
+        });
+        if (verification?.error) throw verification.error;
+
         const token = await getAuthToken();
-        const result = await authClient().deleteUser({ password });
-        if (result?.error) throw result.error;
-        const cleanup = await fetch('/api/data', {
+        const cleanup = await fetch('/api/account', {
           method: 'DELETE',
           headers: { Authorization: 'Bearer ' + token }
         });
         if (!cleanup.ok) {
-          console.error('A conta foi removida, mas a limpeza dos dados financeiros falhou:', await cleanup.text());
-          throw new Error('A conta foi excluída, mas não foi possível confirmar a remoção dos dados financeiros. Contate o suporte.');
+          const details = await cleanup.json().catch(() => ({}));
+          throw new Error(details.error || 'Não foi possível excluir a conta e os dados.');
         }
         const storageKey = getUserStorageKey();
         if (storageKey) localStorage.removeItem(storageKey);
