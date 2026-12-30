@@ -2027,7 +2027,11 @@
         <div class="form-group"><label>Senha atual</label><input id="profileCurrentPassword" type="password" autocomplete="current-password"></div>
         <div class="form-group"><label>Nova senha (mínimo 8 caracteres)</label><input id="profileNewPassword" type="password" autocomplete="new-password"></div>
         <button class="btn btn-ghost" style="width:100%;border:1px solid var(--border)" onclick="changeProfilePassword()">Alterar senha</button>
-        <p class="auth-help" style="margin-top:12px">Para excluir a conta permanentemente, é necessário habilitar uma operação segura no servidor; essa opção não será simulada apenas na interface.</p>
+        <hr style="border-color:var(--border);margin:20px 0">
+        <h3 style="color:var(--danger);margin-bottom:8px">Excluir conta</h3>
+        <p class="auth-help">Essa ação é permanente. Sua conta de acesso e todos os seus dados financeiros serão apagados.</p>
+        <div class="form-group"><label>Confirme sua senha atual</label><input id="deleteAccountPassword" type="password" autocomplete="current-password" placeholder="Digite sua senha"></div>
+        <button class="btn" style="width:100%;background:var(--danger);color:white" onclick="deleteAccountPermanently()">Excluir minha conta permanentemente</button>
       `;
       document.getElementById('modalOverlay').classList.add('open');
     }
@@ -2074,6 +2078,48 @@
       applyProfileTheme();
       saveData(); renderProfile(); closeModal(); showToast('Perfil atualizado.');
     }
+    async function deleteAccountPermanently() {
+      const password = document.getElementById('deleteAccountPassword')?.value || '';
+      if (!password) return showToast('Digite sua senha para confirmar.');
+      if (!currentUser?.email) return showToast('Entre novamente na conta para continuar.');
+      if (!confirm('ATENÇÃO: sua conta e todos os ganhos, despesas e preferências serão apagados permanentemente. Deseja continuar?')) return;
+      const button = document.querySelector('#modalBody button[onclick="deleteAccountPermanently()"]');
+      if (button) { button.disabled = true; button.textContent = 'Excluindo conta...'; }
+      try {
+        // Preserve um JWT válido para remover o registro financeiro mesmo após o Auth encerrar a sessão.
+        const token = await getAuthToken();
+        const result = await authClient().deleteUser({ password });
+        if (result?.error) throw result.error;
+        const cleanup = await fetch('/api/data', {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + token }
+        });
+        if (!cleanup.ok) {
+          console.error('A conta foi removida, mas a limpeza dos dados financeiros falhou:', await cleanup.text());
+          throw new Error('A conta foi excluída, mas não foi possível confirmar a remoção dos dados financeiros. Contate o suporte.');
+        }
+        const storageKey = getUserStorageKey();
+        if (storageKey) localStorage.removeItem(storageKey);
+        try { await authClient().signOut(); } catch {}
+        currentUser = null;
+        appUnlocked = false;
+        cloudSyncReady = false;
+        state.ganhos = [];
+        state.despesas = [];
+        state.profile = { name: 'Usuário', email: '' };
+        closeModal();
+        renderAll();
+        await refreshAuthUI();
+        const status = document.getElementById('loginStatus');
+        if (status) status.textContent = 'Conta excluída. Você pode criar uma nova conta ou entrar.';
+        showToast('Conta e dados excluídos. Você voltou à tela de login.');
+      } catch (error) {
+        console.error('Falha ao excluir conta:', error);
+        showToast(error?.message || 'Não foi possível excluir a conta. Confira sua senha.');
+        if (button) { button.disabled = false; button.textContent = 'Excluir minha conta permanentemente'; }
+      }
+    }
+
     async function changeProfilePassword() {
       const currentPassword = document.getElementById('profileCurrentPassword').value;
       const newPassword = document.getElementById('profileNewPassword').value;
