@@ -1065,7 +1065,7 @@
 
     function renderProfile() {
       document.getElementById('profileName').textContent = state.profile.name;
-      document.getElementById('profileEmail').textContent = currentUser?.email || '';
+      document.getElementById('profileEmail').textContent = ''; // Não exibir o e-mail abaixo do ícone do perfil.
       document.getElementById('avatarInitial').textContent = (state.profile.name || 'U')[0].toUpperCase();
     }
 
