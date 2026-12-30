@@ -195,7 +195,8 @@
       .header {
         position: sticky;
         top: 0;
-        padding: 13px 16px 11px;
+        /* Respeita a área segura acima da tela (notch/ilha dinâmica/barra de status). */
+        padding: calc(13px + env(safe-area-inset-top, 0px)) 16px 11px;
       }
       .header h1 { font-size: 1.18rem; }
       .tab-content { padding: 14px 14px 22px; }
