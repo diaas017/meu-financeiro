@@ -2,6 +2,7 @@ import express from "express";
 import pg from "pg";
 import { createRemoteJWKSet, jwtVerify, decodeJwt } from "jose";
 import path from "node:path";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const { Pool } = pg;
@@ -152,6 +153,26 @@ app.put("/api/data", requireUser, async (req, res) => {
 });
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Serve o HTML com o SHA real do deploy do Render. Assim, qualquer commit
+// publicado ganha uma versão única, mesmo quando index.html não foi alterado.
+app.get(["/", "/index.html"], async (_req, res, next) => {
+  try {
+    const html = await readFile(path.join(__dirname, "index.html"), "utf8");
+    const deployVersion = process.env.RENDER_GIT_COMMIT;
+    const versionedHtml = deployVersion
+      ? html.replace(
+          /(<meta\\s+name=["']app-build["']\\s+content=["'])[^"']+(["'])/i,
+          `$1${deployVersion}$2`
+        )
+      : html;
+    res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.type("html").send(versionedHtml);
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.use(express.static(__dirname));
 app.use((_req, res) => res.sendFile(path.join(__dirname, "index.html")));
 
