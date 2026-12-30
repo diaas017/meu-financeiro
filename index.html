@@ -2511,7 +2511,7 @@ function importData(event) {
         });
         if (!response.ok) return;
         const html = await response.text();
-        const match = html.match(/<meta\\s+name=["']app-build["']\\s+content=["']([^"']+)["']/i);
+        const match = html.match(/<meta\s+name=["']app-build["']\s+content=["']([^"']+)["']/i);
         const currentBuild = document.querySelector('meta[name="app-build"]')?.content;
         if (match && currentBuild && match[1] !== currentBuild) {
           appUpdateReloadPending = true;
