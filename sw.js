@@ -1,4 +1,4 @@
-const CACHE_NAME = 'meu-financeiro-v2';
+const CACHE_NAME = 'meu-financeiro-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -11,42 +11,63 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS).catch((err) => {
-        console.warn('Cache addAll partial fail', err);
-      });
-    })
+    caches.open(CACHE_NAME).then(cache =>
+      cache.addAll(ASSETS).catch(err => {
+        console.warn('Cache addAll parcial:', err);
+      })
+    )
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-      );
-    })
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
-        // Cache successful GET requests
-        if (event.request.method === 'GET' && response.status === 200) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+  const request = event.request;
+  const url = new URL(request.url);
+
+  if (request.method !== 'GET') return;
+
+  // Nunca armazenar respostas pessoais da API ou autenticação em cache.
+  if (url.origin === self.location.origin &&
+      (url.pathname.startsWith('/api/') || url.pathname.includes('/auth'))) {
+    event.respondWith(fetch(request));
+    return;
+  }
+
+  // Para páginas, buscar primeiro a versão publicada mais recente.
+  if (request.mode === 'navigate' ||
+      (url.origin === self.location.origin && url.pathname.endsWith('.html'))) {
+    event.respondWith(
+      fetch(request).then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
         }
         return response;
-      }).catch(() => {
-        // Offline fallback
-        if (event.request.destination === 'document') {
-          return caches.match('./index.html');
+      }).catch(() => caches.match(request).then(cached =>
+        cached || caches.match('./index.html')
+      ))
+    );
+    return;
+  }
+
+  // Arquivos estáticos: cache primeiro, rede como alternativa.
+  event.respondWith(
+    caches.match(request).then(cached => {
+      if (cached) return cached;
+      return fetch(request).then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
         }
+        return response;
       });
     })
   );
