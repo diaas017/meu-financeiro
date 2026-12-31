@@ -34,7 +34,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6" />
   <link rel="icon" type="image/svg+xml" href="icon.svg?v=6" />
   
-  <meta name="app-build" content="2026.12.31.03" />
+  <meta name="app-build" content="2026.12.31.04" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -1507,10 +1507,12 @@
       const vt = items.filter(g => isValeTransporte(g) && g.vtMode === 'used');
       if (!vt.length) return 0;
       const days = new Date(state.currentYear, state.currentMonth + 1, 0).getDate();
+      const holidays = getFeriadosSaoPaulo(state.currentYear);
       let weekdays = 0;
       for (let day = 1; day <= days; day++) {
-        const weekday = new Date(state.currentYear, state.currentMonth, day).getDay();
-        if (weekday !== 0 && weekday !== 6) weekdays++;
+        const date = new Date(state.currentYear, state.currentMonth, day);
+        const weekday = date.getDay();
+        if (weekday !== 0 && weekday !== 6 && !holidays.has(date.toDateString())) weekdays++;
       }
       return weekdays * 10.60;
     }
@@ -3477,7 +3479,7 @@ if ('serviceWorker' in navigator) {
     try {
       // Versão na URL força o iOS a buscar o worker novo, evitando reutilizar
       // uma cópia antiga do script no app instalado.
-      const registration = await navigator.serviceWorker.register('./sw.js?v=18', {
+      const registration = await navigator.serviceWorker.register('./sw.js?v=19', {
         updateViaCache: 'none'
       });
       console.log('Service Worker registrado:', registration.scope);
