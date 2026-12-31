@@ -1425,18 +1425,11 @@
     }
 
     function toggleSummaryDetails(type) {
-      const cards = document.querySelectorAll('.summary-expand-card');
       const target = document.querySelector('[data-summary-type="' + type + '"]');
       if (!target) return;
       const shouldExpand = !target.classList.contains('expanded');
-      cards.forEach(card => {
-        card.classList.remove('expanded');
-        card.setAttribute('aria-expanded', 'false');
-      });
-      if (shouldExpand) {
-        target.classList.add('expanded');
-        target.setAttribute('aria-expanded', 'true');
-      }
+      target.classList.toggle('expanded', shouldExpand);
+      target.setAttribute('aria-expanded', String(shouldExpand));
     }
 
     // Recolhe o resumo ao tocar em qualquer área fora dos dois cartões.
