@@ -1529,7 +1529,7 @@
       if (group) group.style.display = isValeTransporte({ nome: name }) ? '' : 'none';
     }
 
-    function getDespesasMes() {
+    function getDespesasMes(includeCompleted = false) {
       const despesas = state.despesas.filter(d => {
         if (d.tipo === 'parcelada' && d.parcelas) {
           const start = d.mesInicio ?? d.mes;
@@ -1539,7 +1539,7 @@
         }
         if (d.recorrencia === 'mensal' || d.tipo === 'fixa') return true;
         return d.mes === state.currentMonth && d.ano === state.currentYear;
-      }).map(d => {
+      }).filter(d => includeCompleted || !isExpenseCompletedThisMonth(d)).map(d => {
         if (d.tipo === 'parcelada' && d.parcelas) {
           return { ...d, valorTotal: Number(d.valor), valor: Number(d.valorParcela || (d.valor / d.parcelas)) };
         }
@@ -1560,6 +1560,23 @@
         });
       }
       return despesas;
+    }
+
+    function getExpenseMonthKey() {
+      return state.currentYear + '-' + String(state.currentMonth + 1).padStart(2, '0');
+    }
+    function isExpenseCompletedThisMonth(d) {
+      return Array.isArray(d.concluidasMeses) && d.concluidasMeses.includes(getExpenseMonthKey());
+    }
+    function toggleExpenseCompleted(id) {
+      const expense = state.despesas.find(d => d.id === id);
+      if (!expense) return;
+      const key = getExpenseMonthKey();
+      const completed = Array.isArray(expense.concluidasMeses) ? [...expense.concluidasMeses] : [];
+      expense.concluidasMeses = completed.includes(key) ? completed.filter(month => month !== key) : [...completed, key];
+      saveData();
+      renderAll();
+      showToast(completed.includes(key) ? 'Despesa reaberta' : 'Despesa marcada como concluída');
     }
 
     function calcTotals() {
