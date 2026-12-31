@@ -375,6 +375,18 @@
 
     .card.full { grid-column: 1 / -1; }
 
+    .summary-expand-card { cursor:pointer; text-align:left; width:100%; color:inherit; transition:border-color .2s, background .2s; }
+    .summary-expand-card:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
+    .summary-expand-card .summary-card-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .summary-expand-card .summary-chevron { color:var(--text-muted); font-size:.9rem; transition:transform .22s ease; }
+    .summary-expand-card.expanded .summary-chevron { transform:rotate(180deg); }
+    .summary-mini { display:none; margin-top:12px; padding-top:10px; border-top:1px solid var(--border); }
+    .summary-expand-card.expanded .summary-mini { display:block; }
+    .summary-mini-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:5px 0; font-size:.78rem; }
+    .summary-mini-row span:first-child { color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .summary-mini-row strong { flex:0 0 auto; font-size:.78rem; }
+    .summary-mini-foot { margin-top:7px; color:var(--primary); font-size:.75rem; font-weight:650; }
+
     /* Charts */
     .charts-section {
       display: flex;
@@ -1410,17 +1422,36 @@
       renderAll();
     }
 
+    function toggleSummaryDetails(type) {
+      const card = document.querySelector('[data-summary-type="' + type + '"]');
+      if (!card) return;
+      const expanded = card.classList.toggle('expanded');
+      card.setAttribute('aria-expanded', String(expanded));
+    }
+
     function renderSummary() {
       const t = calcTotals();
+      const ganhos = getGanhosMes();
+      const despesas = getDespesasMes();
+      const miniRows = (items, type) => {
+        if (!items.length) return '<div class="summary-mini-row"><span>Nenhum registro neste mês</span></div>';
+        return items.slice(0, 3).map(item => {
+          const name = escapeProfileValue(item.nome || item.categoria || 'Sem descrição');
+          const value = formatMoney(item.valor);
+          return '<div class="summary-mini-row"><span>' + name + '</span><strong>' + value + '</strong></div>';
+        }).join('') + (items.length > 3 ? '<div class="summary-mini-foot">+' + (items.length - 3) + ' outros registros</div>' : '');
+      };
       document.getElementById('summaryCards').innerHTML = `
-        <div class="card">
-          <div class="card-label">Ganhos do mês</div>
-          <div class="card-value positive">${formatMoney(t.ganhos)}</div>
-        </div>
-        <div class="card">
-          <div class="card-label">Despesas</div>
-          <div class="card-value negative">${formatMoney(t.despesas)}</div>
-        </div>
+        <button type="button" class="card summary-expand-card" data-summary-type="ganhos" aria-expanded="false" onclick="toggleSummaryDetails('ganhos')">
+          <span class="summary-card-heading"><span class="card-label">Ganhos do mês</span><span class="summary-chevron">⌄</span></span>
+          <span class="card-value positive">${formatMoney(t.ganhos)}</span>
+          <span class="summary-mini">${miniRows(ganhos, 'ganhos')}<span class="summary-mini-foot">Toque para recolher</span></span>
+        </button>
+        <button type="button" class="card summary-expand-card" data-summary-type="despesas" aria-expanded="false" onclick="toggleSummaryDetails('despesas')">
+          <span class="summary-card-heading"><span class="card-label">Despesas</span><span class="summary-chevron">⌄</span></span>
+          <span class="card-value negative">${formatMoney(t.despesas)}</span>
+          <span class="summary-mini">${miniRows(despesas, 'despesas')}<span class="summary-mini-foot">Toque para recolher</span></span>
+        </button>
         <div class="card">
           <div class="card-label">Saldo livre</div>
           <div class="card-value ${t.saldo >= 0 ? 'positive' : 'negative'}">${formatMoney(t.saldo)}</div>
