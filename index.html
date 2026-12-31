@@ -34,7 +34,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6" />
   <link rel="icon" type="image/svg+xml" href="icon.svg?v=6" />
   
-  <meta name="app-build" content="2026.12.31.02" />
+  <meta name="app-build" content="2026.12.31.03" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -1522,8 +1522,7 @@
     }
 
     function getDespesasMes() {
-      return state.despesas.filter(d => {
-        // Installments
+      const despesas = state.despesas.filter(d => {
         if (d.tipo === 'parcelada' && d.parcelas) {
           const start = d.mesInicio ?? d.mes;
           const end = start + (d.parcelas - 1);
@@ -1538,13 +1537,28 @@
         }
         return d;
       });
+
+      const custoTransporte = getVtTransportCost();
+      if (custoTransporte > 0) {
+        despesas.push({
+          id: 'auto-vt-' + state.currentYear + '-' + state.currentMonth,
+          nome: 'Transporte (Vale-transporte)',
+          categoria: 'Transporte',
+          tipo: 'variavel',
+          valor: custoTransporte,
+          data: '',
+          icone: 'transport',
+          automatico: true
+        });
+      }
+      return despesas;
     }
 
     function calcTotals() {
       const ganhos = getGanhosMes().reduce((s,g) => s + Number(g.valor), 0);
       const despesas = getDespesasMes().reduce((s,d) => s + Number(d.valor), 0);
       const custoTransporte = getVtTransportCost();
-      const saldo = ganhos - despesas - custoTransporte;
+      const saldo = ganhos - despesas;
       const economizado = Math.max(0, Number(state.savingsBalance || 0));
       return { ganhos, despesas, saldo, economizado, custoTransporte };
     }
@@ -1889,10 +1903,10 @@
             <div class="item-meta">${d.categoria} · ${d.data || ''}${d.tipo === 'parcelada' ? ' · Total: ' + formatMoney(d.valorTotal || d.valor * (d.parcelas || 1)) : ''}</div>
           </div>
           <div class="item-value negative">${formatMoney(d.valor)}${d.tipo === 'parcelada' ? '<small style="display:block;font-size:.68rem;color:var(--text-muted);font-weight:400">por parcela</small>' : ''}</div>
-          <div class="item-actions">
+          ${d.automatico ? '<div class="item-meta" style="color:var(--text-muted)">Calculado automaticamente</div>' : `<div class="item-actions">
             <button class="icon-btn" onclick="editDespesa('${d.id}')"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <button class="icon-btn" onclick="deleteDespesa('${d.id}')">🗑️</button>
-          </div>
+          </div>`}
         </div>`;
       }).join('');
     }
@@ -3463,7 +3477,7 @@ if ('serviceWorker' in navigator) {
     try {
       // Versão na URL força o iOS a buscar o worker novo, evitando reutilizar
       // uma cópia antiga do script no app instalado.
-      const registration = await navigator.serviceWorker.register('./sw.js?v=17', {
+      const registration = await navigator.serviceWorker.register('./sw.js?v=18', {
         updateViaCache: 'none'
       });
       console.log('Service Worker registrado:', registration.scope);
