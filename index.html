@@ -382,10 +382,12 @@
     .summary-expand-card.expanded .summary-chevron { transform:rotate(180deg); }
     .summary-mini { display:none; margin-top:12px; padding-top:10px; border-top:1px solid var(--border); }
     .summary-expand-card.expanded .summary-mini { display:block; }
-    .summary-mini-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:5px 0; font-size:.78rem; }
-    .summary-mini-row span:first-child { color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .summary-mini-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; font-size:.78rem; }
+    .summary-mini-info { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; }
+    .summary-mini-name { color:var(--text); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.78rem; font-weight:650; }
+    .summary-mini-meta { color:var(--text-muted); font-size:.68rem; }
     .summary-mini-row strong { flex:0 0 auto; font-size:.78rem; }
-    .summary-mini-foot { margin-top:7px; color:var(--primary); font-size:.75rem; font-weight:650; }
+    .summary-mini-foot { margin-top:8px; color:var(--primary); font-size:.72rem; font-weight:650; }
 
     /* Charts */
     .charts-section {
@@ -1434,11 +1436,13 @@
       const ganhos = getGanhosMes();
       const despesas = getDespesasMes();
       const miniRows = (items, type) => {
-        if (!items.length) return '<div class="summary-mini-row"><span>Nenhum registro neste mês</span></div>';
+        if (!items.length) return '<div class="summary-mini-row"><span class="summary-mini-meta">Nenhum registro neste mês</span></div>';
         return items.slice(0, 3).map(item => {
           const name = escapeProfileValue(item.nome || item.categoria || 'Sem descrição');
-          const value = formatMoney(item.valor);
-          return '<div class="summary-mini-row"><span>' + name + '</span><strong>' + value + '</strong></div>';
+          const category = item.categoria ? escapeProfileValue(item.categoria) : '';
+          const date = item.data ? new Date(item.data + 'T00:00:00').toLocaleDateString('pt-BR') : '';
+          const meta = [category, date, item.frequencia === 'mensal' || item.recorrencia === 'mensal' || item.tipo === 'fixa' ? 'Recorrente' : ''].filter(Boolean).join(' · ');
+          return '<div class="summary-mini-row"><span class="summary-mini-info"><span class="summary-mini-name">' + name + '</span>' + (meta ? '<span class="summary-mini-meta">' + meta + '</span>' : '') + '</span><strong>' + formatMoney(item.valor) + '</strong></div>';
         }).join('') + (items.length > 3 ? '<div class="summary-mini-foot">+' + (items.length - 3) + ' outros registros</div>' : '');
       };
       document.getElementById('summaryCards').innerHTML = `
