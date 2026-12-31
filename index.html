@@ -379,11 +379,11 @@
     .summary-expand-card { position:relative; cursor:pointer; text-align:left; width:100%; color:inherit; transition:border-color .2s, background .2s; overflow:visible; border-radius:30px; }
     .summary-expand-card:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
     .summary-expand-card .summary-card-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-    .summary-expand-card .summary-chevron { color:var(--text-muted); font-size:.9rem; transition:transform .22s ease; }
-    .summary-expand-card.expanded { z-index:20; border-radius:30px; }
+    .summary-expand-card .summary-chevron { color:var(--text-muted); font-size:.9rem; transition:transform .3s ease; }
+    .summary-expand-card.expanded { z-index:20; border-radius:30px 30px 0 0; }
     .summary-expand-card.expanded .summary-chevron { transform:rotate(180deg); }
-    .summary-mini { display:none; position:absolute; top:calc(100% - 22px); left:0; right:0; z-index:21; margin:0; padding:30px 16px 16px; border:0; border-radius:0 0 30px 30px; background:inherit; box-shadow:0 14px 24px rgba(0,0,0,.22); }
-    .summary-expand-card.expanded .summary-mini { display:block; }
+    .summary-mini { position:absolute; top:calc(100% - 22px); left:0; right:0; z-index:21; margin:0; padding:0 16px; max-height:0; overflow:hidden; visibility:hidden; opacity:0; border:1px solid var(--border); border-top:0; border-radius:0 0 30px 30px; background:var(--bg-card); box-shadow:0 14px 24px rgba(0,0,0,.18); transition:max-height .38s ease, padding .38s ease, opacity .24s ease, visibility .38s; }
+    .summary-expand-card.expanded .summary-mini { max-height:460px; padding:30px 16px 16px; visibility:visible; opacity:1; }
     .summary-mini-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; font-size:.78rem; }
     .summary-mini-info { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; }
     .summary-mini-name { color:var(--text); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.78rem; font-weight:650; }
