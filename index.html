@@ -1274,7 +1274,7 @@
           <span><i class="calendar-dot income"></i> Ganho</span>
         </div>
         <div class="calendar-events" id="calendarEvents"></div>
-        <div class="calendar-note">Despesas variáveis não têm data definida e não aparecem neste calendário.</div>
+        <div class="calendar-note">Despesas variáveis só aparecem no calendário quando você define uma data. Essa data vale apenas para o mês escolhido e não se repete nos meses seguintes.</div>
       </div>
       <div class="chart-card">
         <div class="chart-title">Evolução Mensal</div>
@@ -2044,7 +2044,7 @@
       const daysInMonth = new Date(year, month + 1, 0).getDate();
 
       state.despesas.forEach(item => {
-        if (item.tipo === 'variavel' || !item.data) return;
+        if (!item.data) return;
         const original = new Date(item.data + 'T12:00:00');
         if (Number.isNaN(original.getTime())) return;
         const recurring = item.recorrencia === 'mensal' || item.tipo === 'fixa' || item.tipo === 'parcelada';
