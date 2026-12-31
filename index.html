@@ -1933,11 +1933,17 @@
           </summary>
           <div style="padding:0 13px 13px 58px">
             <div class="item-meta" style="line-height:1.7;margin-bottom:10px">${details.join(' · ')}</div>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;width:100%">
               ${d.automatico ? '' : `
-                <button class="icon-btn" aria-label="Editar despesa" title="Editar" onclick="editDespesa('${d.id}')"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                <button class="btn btn-ghost" style="padding:6px 11px;font-size:.72rem;min-height:30px" onclick="toggleExpenseCompleted('${d.id}')">${completed ? 'Reabrir' : 'Concluir'}</button>
-                <button class="icon-btn" aria-label="Excluir despesa" title="Excluir" onclick="deleteDespesa('${d.id}')">🗑️</button>
+                <button class="icon-btn expense-action-complete" aria-label="${completed ? 'Reabrir despesa' : 'Concluir despesa'}" title="${completed ? 'Reabrir' : 'Concluir'}" onclick="toggleExpenseCompleted('${d.id}')">
+                  <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m7.8 12.2 2.8 2.8 5.8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="icon-btn" aria-label="Editar despesa" title="Editar" onclick="editDespesa('${d.id}')">
+                  <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <button class="icon-btn" aria-label="Excluir despesa" title="Excluir" onclick="deleteDespesa('${d.id}')">
+                  <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
               `}
             </div>
           </div>
