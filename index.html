@@ -1829,29 +1829,62 @@
       });
     }
 
-    // Delegação de eventos: mantém a navegação funcional em toques e cliques,
-    // mesmo se os handlers inline forem bloqueados ou o conteúdo for recriado.
+    // Navegação por toque, clique e gesto de segurar/arrastar pelo dock.
     (() => {
       const dock = document.querySelector('.bottom-nav');
       if (!dock || dock.dataset.navigationReady === 'true') return;
       dock.dataset.navigationReady = 'true';
-      const activateDockItem = event => {
+      let dragging = false;
+      let activePointerId = null;
+      let lastTab = null;
+
+      const tabAtPoint = (x, y) => {
+        const button = document.elementFromPoint(x, y)?.closest('.bottom-nav .nav-item[data-tab]');
+        return button && dock.contains(button) ? button : null;
+      };
+      const selectAtPoint = (x, y) => {
+        const button = tabAtPoint(x, y);
+        if (!button || button.dataset.tab === lastTab) return;
+        lastTab = button.dataset.tab;
+        switchTab(lastTab);
+      };
+
+      dock.addEventListener('click', event => {
         const button = event.target.closest('.nav-item[data-tab]');
         if (!button || !dock.contains(button)) return;
         event.preventDefault();
         event.stopPropagation();
         switchTab(button.dataset.tab);
-      };
-      dock.addEventListener('click', activateDockItem, true);
-      dock.addEventListener('touchend', event => {
-        const touch = event.changedTouches?.[0];
-        if (!touch) return;
-        const button = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.nav-item[data-tab]');
+      }, true);
+
+      dock.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        const button = event.target.closest('.nav-item[data-tab]');
         if (!button || !dock.contains(button)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        switchTab(button.dataset.tab);
-      }, {capture:true, passive:false});
+        dragging = true;
+        activePointerId = event.pointerId;
+        lastTab = null;
+        selectAtPoint(event.clientX, event.clientY);
+      }, {capture:true});
+
+      document.addEventListener('pointermove', event => {
+        if (!dragging || event.pointerId !== activePointerId) return;
+        selectAtPoint(event.clientX, event.clientY);
+      }, {capture:true, passive:true});
+
+      const finishDrag = event => {
+        if (!dragging || (event.pointerId != null && event.pointerId !== activePointerId)) return;
+        dragging = false;
+        activePointerId = null;
+        lastTab = null;
+      };
+      document.addEventListener('pointerup', finishDrag, true);
+      document.addEventListener('pointercancel', finishDrag, true);
+      window.addEventListener('blur', () => {
+        dragging = false;
+        activePointerId = null;
+        lastTab = null;
+      });
     })();
 
     const EXPENSE_ICONS = {
