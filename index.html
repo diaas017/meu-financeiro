@@ -1425,11 +1425,28 @@
     }
 
     function toggleSummaryDetails(type) {
-      const card = document.querySelector('[data-summary-type="' + type + '"]');
-      if (!card) return;
-      const expanded = card.classList.toggle('expanded');
-      card.setAttribute('aria-expanded', String(expanded));
+      const cards = document.querySelectorAll('.summary-expand-card');
+      const target = document.querySelector('[data-summary-type="' + type + '"]');
+      if (!target) return;
+      const shouldExpand = !target.classList.contains('expanded');
+      cards.forEach(card => {
+        card.classList.remove('expanded');
+        card.setAttribute('aria-expanded', 'false');
+      });
+      if (shouldExpand) {
+        target.classList.add('expanded');
+        target.setAttribute('aria-expanded', 'true');
+      }
     }
+
+    // Recolhe o resumo ao tocar em qualquer área fora dos dois cartões.
+    document.addEventListener('click', event => {
+      if (event.target.closest?.('.summary-expand-card')) return;
+      document.querySelectorAll('.summary-expand-card.expanded').forEach(card => {
+        card.classList.remove('expanded');
+        card.setAttribute('aria-expanded', 'false');
+      });
+    });
 
     function renderSummary() {
       const t = calcTotals();
