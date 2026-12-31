@@ -2052,7 +2052,19 @@
       applyProfileTheme();
     }
 
-   function renderAll() {
+   function resetExpiredFlexibleExpenseDates() {
+      const today = new Date();
+      const todayKey = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+      let changed = false;
+      state.despesas.forEach(expense => {
+        if (!expense.dataFlexivelMensal || !expense.data) return;
+        if (expense.data < todayKey) { expense.data = ''; changed = true; }
+      });
+      if (changed) saveData();
+    }
+
+    function renderAll() {
+      resetExpiredFlexibleExpenseDates();
   renderMonthSelector();
   renderSummary();
   renderBalance();
@@ -2516,10 +2528,11 @@
           <div class="form-group" id="expenseDateGroup">
             <label>Data ${d.tipo==='variavel'?'(opcional, não se repete no próximo mês)':''}</label>
             <select id="f-data-mode" onchange="toggleExpenseDateMode()" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:1rem;margin-bottom:8px;display:${d.tipo==='fixa'?'block':'none'}">
-              <option value="defined" ${d.data?'selected':''}>Escolher data</option>
+              <option value="defined" ${d.data && !d.dataFlexivelMensal?'selected':''}>Data fixa</option>
+              <option value="monthly-flex" ${d.dataFlexivelMensal?'selected':''}>Escolher data deste mês</option>
               <option value="undefined" ${!d.data?'selected':''}>A definir</option>
             </select>
-            <input type="date" id="f-data" value="${d.data || ''}" style="display:${d.tipo==='fixa'&&!d.data?'none':'block'}" />
+            <input type="date" id="f-data" value="${d.data || ''}" style="display:${d.tipo==='fixa'&&!d.data&&!d.dataFlexivelMensal?'none':'block'}" />
           </div>
           <div class="form-group">
             <label>Escolha um ícone</label>
@@ -2700,8 +2713,9 @@
       const valor = parseMoneyInput(document.getElementById('f-valor').value);
       const categoria = document.getElementById('f-cat').value;
       const tipo = document.getElementById('f-tipo').value;
-      const data = tipo === 'fixa' && document.getElementById('f-data-mode').value === 'undefined'
-        ? '' : document.getElementById('f-data').value;
+      const dataMode = tipo === 'fixa' ? document.getElementById('f-data-mode').value : 'defined';
+      const data = tipo === 'fixa' && dataMode === 'undefined' ? '' : document.getElementById('f-data').value;
+      const dataFlexivelMensal = tipo === 'fixa' && dataMode === 'monthly-flex';
       const dataSelecionada = data ? new Date(data + 'T12:00:00') : null;
       const mesDespesa = tipo === 'variavel' && dataSelecionada ? dataSelecionada.getMonth() : state.currentMonth;
       const anoDespesa = tipo === 'variavel' && dataSelecionada ? dataSelecionada.getFullYear() : state.currentYear;
@@ -2714,7 +2728,7 @@
       }
 
       const base = {
-        nome, valor, categoria, tipo, data, icone,
+        nome, valor, categoria, tipo, data, dataFlexivelMensal, icone,
         mes: mesDespesa, ano: anoDespesa,
         recorrencia: tipo === 'fixa' ? 'mensal' : 'unica'
       };
