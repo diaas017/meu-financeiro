@@ -2996,7 +2996,9 @@
         <div class="form-group"><label>Telefone para contato (sem login por SMS)</label><input id="profilePhoneValue" type="tel" placeholder="+55 (11) 99999-9999" value="${escapeProfileValue(p.phone || '')}"></div>
         <div class="form-group"><label>Moeda</label><select id="profileCurrency"><option value="BRL" ${(p.currency||'BRL')==='BRL'?'selected':''}>Real brasileiro (BRL)</option><option value="USD" ${p.currency==='USD'?'selected':''}>Dólar americano (USD)</option><option value="EUR" ${p.currency==='EUR'?'selected':''}>Euro (EUR)</option></select></div>
         <div class="form-group"><label>Tema</label><select id="profileTheme"><option value="dark" ${(p.theme||'dark')==='dark'?'selected':''}>Escuro</option><option value="light" ${p.theme==='light'?'selected':''}>Claro</option><option value="system" ${p.theme==='system'?'selected':''}>Automático</option></select></div>
-        <div class="form-row"><div class="form-group"><label>Salário mensal</label><input id="profileSalary" type="number" min="0" step="0.01" value="${p.monthlySalary ?? ''}" placeholder="0,00"></div><div class="form-group"><label>Dia de recebimento</label><input id="profilePayDay" type="number" min="1" max="31" value="${p.payDay ?? ''}" placeholder="1 a 31"></div></div>
+        <div class="form-row"><div class="form-group"><label>Salário mensal</label><input id="profileSalary" type="number" min="0" step="0.01" value="${p.monthlySalary ?? ''}" placeholder="0,00"></div><div class="form-group"><label>Recebimento</label><select id="profilePayDayType" onchange="toggleProfilePayDayType()"><option value="date" ${(p.payDayType||'date')==='date'?'selected':''}>Dia do mês</option><option value="business" ${p.payDayType==='business'?'selected':''}>Dia útil</option></select></div></div>
+        <div class="form-group" id="profilePayDayDateGroup" style="${p.payDayType==='business'?'display:none':''}"><label>Dia de recebimento</label><input id="profilePayDay" type="number" min="1" max="31" value="${p.payDay ?? ''}" placeholder="1 a 31"></div>
+        <div class="form-group" id="profilePayBusinessDayGroup" style="${p.payDayType==='business'?'':'display:none'}"><label>Qual dia útil?</label><select id="profilePayBusinessDay">${[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22].map(n=>`<option value="${n}" ${Number(p.payBusinessDay||5)===n?'selected':''}>${n}º dia útil</option>`).join('')}<option value="ultimo" ${p.payBusinessDay==='ultimo'?'selected':''}>Último dia útil</option></select></div>
         <div class="form-group"><label>Meta de economia mensal</label><input id="profileSavingsGoal" type="number" min="0" step="0.01" value="${p.savingsGoal ?? ''}" placeholder="0,00"></div>
         <div class="form-group"><label>Categorias favoritas (separadas por vírgula)</label><input id="profileFavoriteCategories" value="${escapeProfileValue((p.favoriteCategories||[]).join(', '))}" placeholder="Alimentação, Transporte, Lazer"></div>
         <div class="form-group"><label>Orçamento mensal</label><input id="profileMonthlyBudget" type="number" min="0" step="0.01" value="${p.monthlyBudget ?? ''}" placeholder="0,00"></div>
@@ -3033,12 +3035,21 @@
       };
       reader.readAsDataURL(file);
     }
+    function toggleProfilePayDayType() {
+      const business = document.getElementById('profilePayDayType').value === 'business';
+      document.getElementById('profilePayDayDateGroup').style.display = business ? 'none' : '';
+      document.getElementById('profilePayBusinessDayGroup').style.display = business ? '' : 'none';
+    }
     function saveProfileEdits() {
       const name = document.getElementById('profileEditName').value.trim();
+      const payDayType = document.getElementById('profilePayDayType').value;
       const payDayRaw = document.getElementById('profilePayDay').value;
       const payDay = payDayRaw === '' ? null : Number(payDayRaw);
+      const payBusinessDayRaw = document.getElementById('profilePayBusinessDay').value;
+      const payBusinessDay = payBusinessDayRaw === 'ultimo' ? 'ultimo' : Number(payBusinessDayRaw);
       if (!name) return showToast('Informe seu nome.');
-      if (payDay !== null && (!Number.isInteger(payDay) || payDay < 1 || payDay > 31)) return showToast('Dia de recebimento deve ficar entre 1 e 31.');
+      if (payDayType === 'date' && payDay !== null && (!Number.isInteger(payDay) || payDay < 1 || payDay > 31)) return showToast('Dia de recebimento deve ficar entre 1 e 31.');
+      if (payDayType === 'business' && payBusinessDay !== 'ultimo' && (!Number.isInteger(payBusinessDay) || payBusinessDay < 1 || payBusinessDay > 22)) return showToast('Selecione um dia útil válido.');
       const numeric = id => document.getElementById(id).value === '' ? null : Number(document.getElementById(id).value);
       state.profile = {
         ...state.profile, name,
@@ -3047,7 +3058,7 @@
         currency: document.getElementById('profileCurrency').value,
         theme: document.getElementById('profileTheme').value,
         monthlySalary: numeric('profileSalary'),
-        payDay,
+        payDayType, payDay, payBusinessDay,
         savingsGoal: numeric('profileSavingsGoal'),
         favoriteCategories: document.getElementById('profileFavoriteCategories').value.split(',').map(x=>x.trim()).filter(Boolean),
         monthlyBudget: numeric('profileMonthlyBudget'),
