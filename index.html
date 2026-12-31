@@ -382,7 +382,7 @@
     .summary-expand-card .summary-chevron { color:var(--text-muted); font-size:.9rem; transition:transform .22s ease; }
     .summary-expand-card.expanded { z-index:20; }
     .summary-expand-card.expanded .summary-chevron { transform:rotate(180deg); }
-    .summary-mini { display:none; position:absolute; top:calc(100% + 8px); left:0; right:0; z-index:21; margin:0; padding:12px 16px 14px; border:1px solid var(--border); border-radius:30px; background:var(--bg-card); box-shadow:0 12px 28px rgba(0,0,0,.24); }
+    .summary-mini { display:none; position:static; width:100%; margin:12px 0 0; padding:12px 0 0; border:0; border-top:1px solid var(--border); border-radius:0; background:transparent; box-shadow:none; }
     .summary-expand-card.expanded .summary-mini { display:block; }
     .summary-mini-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; font-size:.78rem; }
     .summary-mini-info { display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; }
