@@ -2465,7 +2465,8 @@
       const signedOut = document.getElementById('authSignedOut');
       const signedIn = document.getElementById('authSignedIn');
       const gate = document.getElementById('loginGate');
-      if (gate) gate.hidden = appUnlocked;
+      // Se há uma sessão válida, não exibir a tela de login durante a restauração dos dados.
+      if (gate) gate.hidden = !!currentUser || appUnlocked;
       document.body.classList.toggle('auth-locked', !appUnlocked);
       if (!signedOut || !signedIn) return;
       signedOut.style.display = currentUser ? 'none' : 'block';
