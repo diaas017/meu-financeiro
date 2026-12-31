@@ -34,7 +34,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6" />
   <link rel="icon" type="image/svg+xml" href="icon.svg?v=6" />
   
-  <meta name="app-build" content="2026.12.31.05" />
+  <meta name="app-build" content="2026.12.31.06" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -2454,13 +2454,13 @@
             <label>Número de parcelas</label>
             <input type="number" id="f-parcelas" min="2" max="48" value="${d.parcelas || 3}" />
           </div>
-          <div class="form-group" id="expenseDateGroup" style="display:${d.tipo==='variavel'?'none':'block'}">
-            <label>Data</label>
+          <div class="form-group" id="expenseDateGroup">
+            <label>Data ${d.tipo==='variavel'?'(opcional, não se repete no próximo mês)':''}</label>
             <select id="f-data-mode" onchange="toggleExpenseDateMode()" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:1rem;margin-bottom:8px;display:${d.tipo==='fixa'?'block':'none'}">
               <option value="defined" ${d.data?'selected':''}>Escolher data</option>
               <option value="undefined" ${!d.data?'selected':''}>A definir</option>
             </select>
-            <input type="date" id="f-data" value="${d.tipo==='variavel'?'':(d.data || '')}" style="display:${d.tipo==='fixa'&&!d.data?'none':'block'}" />
+            <input type="date" id="f-data" value="${d.data || ''}" style="display:${d.tipo==='fixa'&&!d.data?'none':'block'}" />
           </div>
           <div class="form-group">
             <label>Escolha um ícone</label>
@@ -2480,12 +2480,14 @@
     function toggleExpenseFields() {
       const tipo = document.getElementById('f-tipo').value;
       document.getElementById('parcelasGroup').style.display = tipo === 'parcelada' ? 'block' : 'none';
-      document.getElementById('expenseDateGroup').style.display = tipo === 'variavel' ? 'none' : 'block';
+      document.getElementById('expenseDateGroup').style.display = 'block';
       const mode = document.getElementById('f-data-mode');
+      const dateInput = document.getElementById('f-data');
       mode.style.display = tipo === 'fixa' ? 'block' : 'none';
-      if (tipo === 'variavel') document.getElementById('f-data').value = '';
-      if (tipo === 'fixa' && !document.getElementById('f-data').value) mode.value = 'undefined';
-      if (tipo === 'parcelada') document.getElementById('f-data').style.display = 'block';
+      if (tipo === 'fixa' && !dateInput.value) mode.value = 'undefined';
+      dateInput.style.display = tipo === 'fixa' && mode.value === 'undefined' ? 'none' : 'block';
+      const dateLabel = document.querySelector('#expenseDateGroup label');
+      if (dateLabel) dateLabel.textContent = tipo === 'variavel' ? 'Data (opcional, não se repete no próximo mês)' : 'Data';
     }
 
     function toggleExpenseDateMode() {
@@ -2639,8 +2641,11 @@
       const valor = parseMoneyInput(document.getElementById('f-valor').value);
       const categoria = document.getElementById('f-cat').value;
       const tipo = document.getElementById('f-tipo').value;
-      const data = tipo === 'variavel' || (tipo === 'fixa' && document.getElementById('f-data-mode').value === 'undefined')
+      const data = tipo === 'fixa' && document.getElementById('f-data-mode').value === 'undefined'
         ? '' : document.getElementById('f-data').value;
+      const dataSelecionada = data ? new Date(data + 'T12:00:00') : null;
+      const mesDespesa = tipo === 'variavel' && dataSelecionada ? dataSelecionada.getMonth() : state.currentMonth;
+      const anoDespesa = tipo === 'variavel' && dataSelecionada ? dataSelecionada.getFullYear() : state.currentYear;
       const icone = document.getElementById('f-icone').value || 'money';
       const parcelas = tipo === 'parcelada' ? parseInt(document.getElementById('f-parcelas').value) || 3 : null;
 
@@ -2651,7 +2656,7 @@
 
       const base = {
         nome, valor, categoria, tipo, data, icone,
-        mes: state.currentMonth, ano: state.currentYear,
+        mes: mesDespesa, ano: anoDespesa,
         recorrencia: tipo === 'fixa' ? 'mensal' : 'unica'
       };
 
@@ -3481,7 +3486,7 @@ if ('serviceWorker' in navigator) {
     try {
       // Versão na URL força o iOS a buscar o worker novo, evitando reutilizar
       // uma cópia antiga do script no app instalado.
-      const registration = await navigator.serviceWorker.register('./sw.js?v=20', {
+      const registration = await navigator.serviceWorker.register('./sw.js?v=21', {
         updateViaCache: 'none'
       });
       console.log('Service Worker registrado:', registration.scope);
