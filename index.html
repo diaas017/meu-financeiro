@@ -1442,10 +1442,46 @@
       });
     });
 
+    function getNextMonthlyPayment(day, fromDate = new Date()) {
+      const today = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
+      let candidate = new Date(today.getFullYear(), today.getMonth(), day);
+      if (candidate < today) candidate = new Date(today.getFullYear(), today.getMonth() + 1, day);
+      return candidate;
+    }
+
+    function getNextVtPayment(fromDate = new Date()) {
+      const today = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
+      let month = today.getMonth(), year = today.getFullYear();
+      for (let attempt = 0; attempt < 24; attempt++) {
+        let businessDays = 0, fifthBusinessDay = null;
+        for (let day = 1; day <= 31; day++) {
+          const date = new Date(year, month, day);
+          if (date.getMonth() !== month) break;
+          if (date.getDay() !== 0 && date.getDay() !== 6) businessDays++;
+          if (businessDays === 5) { fifthBusinessDay = date; break; }
+        }
+        if (fifthBusinessDay && fifthBusinessDay >= today) return fifthBusinessDay;
+        month++;
+        if (month > 11) { month = 0; year++; }
+      }
+      return new Date(year, month, 5);
+    }
+
+    function formatPaymentDate(date) {
+      return date.toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric' });
+    }
+
     function renderSummary() {
       const t = calcTotals();
       const ganhos = getGanhosMes();
       const despesas = getDespesasMes();
+      const today = new Date();
+      const salaryDay5 = getNextMonthlyPayment(5, today);
+      const salaryDay20 = getNextMonthlyPayment(20, today);
+      const nextSalary = salaryDay5 <= salaryDay20
+        ? { date: salaryDay5, label: 'Salário · 60%' }
+        : { date: salaryDay20, label: 'Salário · 40%' };
+      const nextVt = getNextVtPayment(today);
       const miniRows = (items, type) => {
         if (!items.length) return '<div class="summary-mini-row"><span class="summary-mini-meta">Nenhum registro neste mês</span></div>';
         return items.slice(0, 3).map(item => {
@@ -1460,7 +1496,13 @@
         <button type="button" class="card summary-expand-card" data-summary-type="ganhos" aria-expanded="false" onclick="toggleSummaryDetails('ganhos')">
           <span class="summary-card-heading"><span class="card-label">Ganhos do mês</span><span class="summary-chevron">⌄</span></span>
           <span class="card-value positive">${formatMoney(t.ganhos)}</span>
-          <span class="summary-mini">${miniRows(ganhos, 'ganhos')}<span class="summary-mini-foot">Toque para recolher</span></span>
+          <span class="summary-mini">
+            <span class="summary-mini-meta" style="display:block;margin:2px 0 6px;font-weight:700;color:var(--primary)">Próximos recebimentos</span>
+            <span class="summary-mini-row"><span class="summary-mini-info"><span class="summary-mini-name">${nextSalary.label}</span><span class="summary-mini-meta">${formatPaymentDate(nextSalary.date)}</span></span></span>
+            <span class="summary-mini-row"><span class="summary-mini-info"><span class="summary-mini-name">Vale-transporte</span><span class="summary-mini-meta">${formatPaymentDate(nextVt)}</span></span></span>
+            <span class="summary-mini-foot" style="display:block;margin:8px 0">${miniRows(ganhos, 'ganhos')}</span>
+            <span class="summary-mini-foot">Toque para recolher</span>
+          </span>
         </button>
         <button type="button" class="card summary-expand-card" data-summary-type="despesas" aria-expanded="false" onclick="toggleSummaryDetails('despesas')">
           <span class="summary-card-heading"><span class="card-label">Despesas</span><span class="summary-chevron">⌄</span></span>
