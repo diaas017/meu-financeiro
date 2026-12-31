@@ -2058,7 +2058,7 @@
       let changed = false;
       state.despesas.forEach(expense => {
         if (!expense.dataFlexivelMensal || !expense.data) return;
-        if (expense.data < todayKey) { expense.data = ''; changed = true; }
+        if (expense.data < todayKey) { expense.data = ''; expense.dataFlexivelMensal = false; changed = true; }
       });
       if (changed) saveData();
     }
@@ -2530,7 +2530,7 @@
             <select id="f-data-mode" onchange="toggleExpenseDateMode()" style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:1rem;margin-bottom:8px;display:${d.tipo==='fixa'?'block':'none'}">
               <option value="defined" ${d.data && !d.dataFlexivelMensal?'selected':''}>Data fixa</option>
               <option value="monthly-flex" ${d.dataFlexivelMensal?'selected':''}>Escolher data deste mês</option>
-              <option value="undefined" ${!d.data?'selected':''}>A definir</option>
+              <option value="undefined" ${!d.data && !d.dataFlexivelMensal?'selected':''}>A definir</option>
             </select>
             <input type="date" id="f-data" value="${d.data || ''}" style="display:${d.tipo==='fixa'&&!d.data&&!d.dataFlexivelMensal?'none':'block'}" />
           </div>
