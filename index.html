@@ -689,7 +689,8 @@
       padding:16px;
       overflow:hidden;
       overscroll-behavior:none;
-      touch-action:none;
+      /* Permite rolagem vertical somente no painel; o fundo é bloqueado pelo listener. */
+      touch-action:pan-y;
       contain:strict;
     }
     .modal-overlay.profile-edit-overlay .profile-edit-modal {
@@ -2874,12 +2875,18 @@
       if (!overlay) return;
       overlay.addEventListener('touchmove', event => {
         if (!overlay.classList.contains('profile-edit-overlay')) return;
-        if (!event.target.closest('.profile-edit-modal')) event.preventDefault();
-      }, { passive:false });
+        if (!event.target.closest('.profile-edit-modal')) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }, { passive:false, capture:true });
       overlay.addEventListener('wheel', event => {
         if (!overlay.classList.contains('profile-edit-overlay')) return;
-        if (!event.target.closest('.profile-edit-modal')) event.preventDefault();
-      }, { passive:false });
+        if (!event.target.closest('.profile-edit-modal')) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }, { passive:false, capture:true });
     })();
     function editProfile() {
       const p = state.profile || {};
