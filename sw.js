@@ -1,11 +1,12 @@
-const CACHE_NAME = 'meu-financeiro-v17';
+const CACHE_NAME = 'meu-financeiro-v18';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './apple-touch-icon.png'
+  './apple-touch-icon.png',
+  './icon.svg'
 ];
 
 self.addEventListener('message', (event) => {
