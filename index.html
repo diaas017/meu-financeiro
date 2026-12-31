@@ -1299,8 +1299,11 @@
       <h2 class="section-title">Despesas</h2>
       <button class="btn btn-primary" onclick="openModal('despesa')">+ Adicionar</button>
     </div>
-    <div class="list" id="despesasList"></div>
+    <div style="display:flex;gap:8px;margin-bottom:14px"><button class="btn btn-primary" id="activeExpensesButton" onclick="showExpenseView('active')">Ativas</button><button class="btn btn-ghost" id="completedExpensesButton" onclick="showExpenseView('completed')">Concluídas</button></div><div class="list" id="despesasList"></div><div class="list" id="completedExpensesList" style="display:none"></div>
   </div>
+
+  <!-- Tab: Economias -->
+  <div class="tab-content" id="tab-economias"><div class="section-header"><h2 class="section-title">Economias</h2></div><div class="summary-grid" id="savingsSummary"></div><div class="chart-card" style="margin-bottom:14px"><div class="chart-title">Movimentações</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" onclick="addSavingsMovement('deposit')">+ Guardar dinheiro</button><button class="btn btn-ghost" onclick="addSavingsMovement('withdraw')">− Retirar dinheiro</button></div><div class="list" id="savingsMovementsList" style="margin-top:14px"></div></div><div class="chart-card"><div class="chart-title">Dicas para economizar</div><div class="list-item"><div class="item-icon">🎯</div><div class="item-info"><div class="item-name">Defina uma meta realista</div><div class="item-meta">Separe um valor fixo assim que receber.</div></div></div><div class="list-item"><div class="item-icon">🧾</div><div class="item-info"><div class="item-name">Revise gastos recorrentes</div><div class="item-meta">Cancele serviços que você quase não usa.</div></div></div><div class="list-item"><div class="item-icon">🛍️</div><div class="item-info"><div class="item-name">Espere antes de comprar</div><div class="item-meta">Compare preços e aguarde 24 horas.</div></div></div></div></div>
 
   <!-- Tab: Perfil -->
   <div class="tab-content" id="tab-perfil">
@@ -1383,6 +1386,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
       Despesas
     </button>
+    <button class="nav-item" data-tab="economias" aria-label="Economias" title="Economias" onclick="switchTab('economias')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M17 7H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H7"/></svg>Economias</button>
     <button class="nav-item" data-tab="perfil" aria-label="Perfil" title="Perfil" onclick="switchTab('perfil')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
       Perfil
@@ -1829,9 +1833,21 @@
       `).join('');
     }
 
+    function isInstallmentCompleted(d, now = new Date()) {
+      if (d.tipo !== 'parcelada' || !Number(d.parcelas) || !d.data) return false;
+      const startDate = new Date(d.data + 'T12:00:00');
+      if (Number.isNaN(startDate.getTime())) return false;
+      const startMonth = Number.isInteger(d.mesInicio) ? d.mesInicio : startDate.getMonth();
+      const startYear = Number.isInteger(d.anoInicio) ? d.anoInicio : startDate.getFullYear();
+      const monthIndex = startYear * 12 + startMonth + Number(d.parcelas) - 1;
+      const finalYear = Math.floor(monthIndex / 12), finalMonth = monthIndex % 12;
+      const finalDate = new Date(finalYear, finalMonth, Math.min(startDate.getDate(), new Date(finalYear, finalMonth + 1, 0).getDate()));
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return today > finalDate;
+    }
     function renderDespesas() {
       const list = document.getElementById('despesasList');
-      const items = getDespesasMes();
+      const items = getDespesasMes().filter(d => !isInstallmentCompleted(d));
       if (!items.length) {
         list.innerHTML = `<div class="empty-state"><div style="font-size:2rem">🧾</div><p>Nenhuma despesa neste mês</p></div>`;
         return;
@@ -1856,6 +1872,44 @@
       }).join('');
     }
 
+    function showExpenseView(view) {
+      const active = view === 'active';
+      document.getElementById('despesasList').style.display = active ? '' : 'none';
+      document.getElementById('completedExpensesList').style.display = active ? 'none' : '';
+      document.getElementById('activeExpensesButton').className = 'btn ' + (active ? 'btn-primary' : 'btn-ghost');
+      document.getElementById('completedExpensesButton').className = 'btn ' + (!active ? 'btn-primary' : 'btn-ghost');
+      if (!active) renderCompletedInstallments();
+    }
+    function renderCompletedInstallments() {
+      const list = document.getElementById('completedExpensesList'); if (!list) return;
+      const items = state.despesas.filter(isInstallmentCompleted);
+      list.innerHTML = items.length ? items.map(d => `<div class="list-item"><div class="item-icon">${renderExpenseIcon(d.icone,d.categoria,d.nome)}</div><div class="item-info"><div class="item-name">${d.nome} <span class="badge badge-installment">Concluída</span></div><div class="item-meta">${d.categoria || ''} · ${d.parcelas} parcelas</div></div><div class="item-value">${formatMoney(d.valorTotal || d.valor)}</div><div class="item-actions"><button class="icon-btn" onclick="editDespesa('${d.id}')">✎</button><button class="icon-btn" onclick="deleteDespesa('${d.id}')">🗑️</button></div></div>`).join('') : '<div class="empty-state"><p>Nenhuma parcela concluída.</p></div>';
+    }
+    function renderSavings() {
+      const balance = Math.max(0, Number(state.savingsBalance || 0)), goal = Math.max(0, Number(state.profile?.savingsGoal || 0));
+      const progress = goal > 0 ? Math.min(100, balance / goal * 100) : 0;
+      const summary = document.getElementById('savingsSummary');
+      if (summary) summary.innerHTML = `<div class="card"><div class="card-label">Quanto tenho guardado</div><div class="card-value positive">${formatMoney(balance)}</div></div><button class="card" type="button" onclick="editSavingsGoal()" style="text-align:left;color:inherit"><div class="card-label">Quanto quero guardar</div><div class="card-value">${formatMoney(goal)}</div><small style="color:var(--text-muted)">Toque para alterar a meta</small></button><div class="card full"><div class="card-label">Progresso da meta</div><div class="card-value">${progress.toFixed(0)}%</div><div style="height:9px;background:var(--border);border-radius:99px;overflow:hidden;margin-top:10px"><div style="height:100%;width:${progress}%;background:var(--success)"></div></div></div>`;
+      const list = document.getElementById('savingsMovementsList');
+      if (list) { const rows = [...(state.savingsMovements || [])].sort((a,b)=>b.createdAt-a.createdAt); list.innerHTML = rows.length ? rows.map(m=>`<div class="list-item"><div class="item-icon">${m.type==='deposit'?'💰':'↗️'}</div><div class="item-info"><div class="item-name">${m.type==='deposit'?'Depósito':'Retirada'}</div><div class="item-meta">${new Date(m.createdAt).toLocaleDateString('pt-BR')}</div></div><div class="item-value ${m.type==='deposit'?'positive':'negative'}">${m.type==='deposit'?'+':'−'}${formatMoney(m.amount)}</div><button class="icon-btn" onclick="deleteSavingsMovement('${m.id}')">🗑️</button></div>`).join('') : '<div class="empty-state"><p>Nenhuma movimentação registrada.</p></div>'; }
+    }
+    function addSavingsMovement(type) {
+      const raw = prompt(type==='deposit'?'Quanto você guardou? (R$)':'Quanto deseja retirar? (R$)'); if(raw===null)return;
+      const amount=parseMoneyInput(raw); if(!Number.isFinite(amount)||amount<=0)return showToast('Informe um valor válido.');
+      if(type==='withdraw'&&amount>Number(state.savingsBalance||0))return showToast('A retirada supera o saldo guardado.');
+      state.savingsBalance=Math.round((Number(state.savingsBalance||0)+(type==='deposit'?amount:-amount))*100)/100;
+      state.savingsMovements=[...(state.savingsMovements||[]),{id:uid(),type,amount,createdAt:Date.now()}]; saveData(); renderSavings(); renderSummary();
+    }
+    function deleteSavingsMovement(id) {
+      const m=(state.savingsMovements||[]).find(x=>x.id===id); if(!m||!confirm('Excluir a movimentação e ajustar o saldo?'))return;
+      state.savingsBalance=Math.round((Number(state.savingsBalance||0)+(m.type==='deposit'?-Number(m.amount):Number(m.amount)))*100)/100;
+      state.savingsMovements=state.savingsMovements.filter(x=>x.id!==id); saveData(); renderSavings(); renderSummary();
+    }
+    function editSavingsGoal() {
+      const raw=prompt('Qual é sua meta total de economia (R$)?',String(Number(state.profile?.savingsGoal||0)).replace('.',',')); if(raw===null)return;
+      const goal=raw.trim()===''?0:parseMoneyInput(raw); if(!Number.isFinite(goal)||goal<0)return showToast('Informe uma meta válida.');
+      state.profile={...state.profile,savingsGoal:goal}; saveData(); renderSavings();
+    }
     function renderProfile() {
       document.getElementById('profileName').textContent = state.profile.name || 'Usuário';
       document.getElementById('profileEmail').textContent = '';
@@ -1870,6 +1924,7 @@
    function renderAll() {
   renderMonthSelector();
   renderSummary();
+  renderSavings();
   renderCommitmentCalendar();
 
   try {
@@ -1882,6 +1937,7 @@
 
   renderGanhos();
   renderDespesas();
+  renderCompletedInstallments();
   renderProfile();
 }
 
@@ -2647,74 +2703,6 @@
       }
     }
 
-    function getPhoneInputValue(id) {
-      const value = (document.getElementById(id)?.value || '').trim().replace(/[\\s()-]/g, '');
-      if (!/^\\+[1-9]\\d{7,14}$/.test(value)) {
-        throw new Error('Informe o telefone com código do país. Exemplo: +5511999999999.');
-      }
-      return value;
-    }
-
-    async function sendPhoneLoginCode() {
-      try {
-        if (!PHONE_AUTH_READY) throw new Error('Login por telefone ainda não está ativo. Falta configurar o serviço de SMS.');
-        const phoneNumber = getPhoneInputValue('loginPhone');
-        const result = await authClient().phoneNumber.sendOtp({ phoneNumber });
-        if (result.error) throw result.error;
-        const status = document.getElementById('loginStatus');
-        if (status) status.textContent = 'Código enviado. Confira suas mensagens SMS.';
-      } catch (error) { showAuthError(error); }
-    }
-
-    async function signInWithPhone() {
-      try {
-        if (!PHONE_AUTH_READY) throw new Error('Login por telefone ainda não está ativo. Falta configurar o serviço de SMS.');
-        const phoneNumber = getPhoneInputValue('loginPhone');
-        const code = (document.getElementById('loginPhoneCode')?.value || '').trim();
-        if (!/^\\d{6}$/.test(code)) throw new Error('Digite o código de 6 dígitos recebido por SMS.');
-        const result = await authClient().phoneNumber.verify({ phoneNumber, code });
-        if (result.error) throw result.error;
-        await restoreAuthSession();
-      } catch (error) { showAuthError(error); }
-    }
-
-    async function sendPhoneLinkCode() {
-      try {
-        if (!PHONE_AUTH_READY) throw new Error('Vinculação por telefone ainda não está ativa. Falta configurar o serviço de SMS.');
-        if (!currentUser || !appUnlocked) throw new Error('Entre na sua conta antes de vincular um telefone.');
-        const phoneNumber = getPhoneInputValue('profilePhone');
-        const result = await authClient().phoneNumber.sendOtp({ phoneNumber });
-        if (result.error) throw result.error;
-        document.getElementById('phoneLinkStatus').textContent = 'Código enviado por SMS. Digite-o abaixo.';
-      } catch (error) {
-        const status = document.getElementById('phoneLinkStatus');
-        if (status) status.textContent = error?.message || 'Não foi possível enviar o código.';
-        showAuthError(error);
-      }
-    }
-
-    async function verifyAndLinkPhone() {
-      try {
-        if (!PHONE_AUTH_READY) throw new Error('Vinculação por telefone ainda não está ativa. Falta configurar o serviço de SMS.');
-        if (!currentUser || !appUnlocked) throw new Error('Entre na sua conta antes de vincular um telefone.');
-        const phoneNumber = getPhoneInputValue('profilePhone');
-        const code = (document.getElementById('profilePhoneCode')?.value || '').trim();
-        if (!/^\\d{6}$/.test(code)) throw new Error('Digite o código de 6 dígitos recebido por SMS.');
-        const result = await authClient().phoneNumber.verify({
-          phoneNumber,
-          code,
-          updatePhoneNumber: true
-        });
-        if (result.error) throw result.error;
-        document.getElementById('phoneLinkStatus').textContent = 'Telefone confirmado e vinculado à sua conta.';
-        showToast('Telefone vinculado.');
-      } catch (error) {
-        const status = document.getElementById('phoneLinkStatus');
-        if (status) status.textContent = error?.message || 'Não foi possível vincular o telefone.';
-        showAuthError(error);
-      }
-    }
-
     async function signInWithEmail() {
       try {
         const email = (document.getElementById('loginEmail')?.value || document.getElementById('authEmail')?.value || '').trim();
@@ -3197,6 +3185,8 @@ function importData(event) {
         ganhos: backup.ganhos,
         despesas: backup.despesas,
         profile: backup.profile,
+        savingsBalance: Number(backup.savingsBalance || 0),
+        savingsMovements: Array.isArray(backup.savingsMovements) ? backup.savingsMovements : [],
         currentMonth: Number.isInteger(backup.currentMonth) ? backup.currentMonth : state.currentMonth,
         currentYear: Number.isInteger(backup.currentYear) ? backup.currentYear : state.currentYear
       };
