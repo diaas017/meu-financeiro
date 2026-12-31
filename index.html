@@ -1226,14 +1226,7 @@
         <button class="btn btn-ghost" onclick="signUpWithEmail()">Criar conta</button>
       </div>
       <button class="btn btn-ghost" style="width:100%;margin-top:10px;border:1px solid var(--border)" onclick="signInWithGoogle()">Continuar com Google</button>
-      <div style="border-top:1px solid var(--border);margin:20px 0 14px"></div>
-      <h3 style="font-size:1rem;margin-bottom:8px">Entrar com telefone</h3>
-      <p class="auth-help">O acesso por SMS exige configurar um serviço de envio de mensagens. Os campos já estão preparados, mas a ativação depende dessa configuração.</p>
-      <input class="auth-input" id="loginPhone" type="tel" autocomplete="tel" placeholder="+5511999999999" aria-label="Telefone com código do país" />
-      <button class="btn btn-ghost" style="width:100%;margin-top:6px;border:1px solid var(--border)" onclick="sendPhoneLoginCode()">Enviar código por SMS</button>
-      <input class="auth-input" id="loginPhoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Código de 6 dígitos" aria-label="Código recebido por SMS" />
-      <button class="btn btn-primary" style="width:100%;margin-top:6px" onclick="signInWithPhone()">Confirmar código e entrar</button>
-      <p id="loginStatus" aria-live="polite">Verificando sua sessão...</p>
+<p id="loginStatus" aria-live="polite">Verificando sua sessão...</p>
       <p class="login-secure-note">Seus dados financeiros ficam protegidos por login.</p>
     </div>
   </section>
@@ -1251,10 +1244,8 @@
             <canvas id="pieChart"></canvas>
           </div>
           <div class="pie-legend" aria-label="Legenda da distribuição financeira">
-            <div><i style="--dot-color:#3b82f6"></i><span>Ganhos</span></div>
             <div><i style="--dot-color:#f87171"></i><span>Despesas</span></div>
-            <div><i style="--dot-color:#22c55e"></i><span>Livre</span></div>
-            <div><i style="--dot-color:#fbbf24"></i><span>Economizado</span></div>
+            <div><i style="--dot-color:#22c55e"></i><span>Saldo livre</span></div>
           </div>
         </div>
       </div>
@@ -1414,7 +1405,6 @@
   <script>
     // ===================== DATA =====================
     const STORAGE_KEY_PREFIX = 'meuFinanceiro_v1_user_';
-    const PHONE_AUTH_READY = false; // Ativar após configurar o provedor SMS e o webhook do Neon.
     function getUserStorageKey() { return currentUser?.id ? STORAGE_KEY_PREFIX + currentUser.id : null; }
     const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 
@@ -1424,7 +1414,9 @@
       ganhos: [],
       despesas: [],
       profile: { name: 'Bruno', email: 'bruno@email.com' },
-      considerarFeriados: false
+      considerarFeriados: false,
+      savingsBalance: 0,
+      savingsMovements: []
     };
 
     // Sample data for first load
@@ -1459,7 +1451,9 @@
           profile: state.profile,
           currentMonth: state.currentMonth,
           currentYear: state.currentYear,
-          considerarFeriados: state.considerarFeriados
+          considerarFeriados: state.considerarFeriados,
+          savingsBalance: Number(state.savingsBalance || 0),
+          savingsMovements: state.savingsMovements || []
         }));
       }
       if (currentUser && cloudSyncReady) {
@@ -1514,7 +1508,7 @@
       const ganhos = getGanhosMes().reduce((s,g) => s + Number(g.valor), 0);
       const despesas = getDespesasMes().reduce((s,d) => s + Number(d.valor), 0);
       const saldo = ganhos - despesas;
-      const economizado = Math.max(0, saldo); // simplified
+      const economizado = Math.max(0, Number(state.savingsBalance || 0));
       return { ganhos, despesas, saldo, economizado };
     }
 
@@ -1603,8 +1597,9 @@
 
     function getNextMonthlyPayment(day, fromDate = new Date()) {
       const today = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
-      let candidate = new Date(today.getFullYear(), today.getMonth(), day);
-      if (candidate < today) candidate = new Date(today.getFullYear(), today.getMonth() + 1, day);
+      const makeDate = (year, month) => new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()));
+      let candidate = makeDate(today.getFullYear(), today.getMonth());
+      if (candidate < today) candidate = makeDate(today.getFullYear(), today.getMonth() + 1);
       return candidate;
     }
 
@@ -1705,10 +1700,10 @@
       // --- Pie: Distribuição ---
       const livre = Math.max(0, t.saldo);
       const pieData = {
-        labels: ['Ganhos', 'Despesas', 'Livre', 'Economizado'],
+        labels: ['Despesas', 'Saldo livre'],
         datasets: [{
-          data: [t.ganhos, t.despesas, livre, t.economizado],
-          backgroundColor: ['#3b82f6', '#f87171', '#22c55e', '#fbbf24'],
+          data: [t.despesas, livre],
+          backgroundColor: ['#f87171', '#22c55e'],
           borderWidth: 0
         }]
       };
@@ -1897,15 +1892,11 @@
       const events = [];
       const eventKeys = new Set();
       const addUniqueCalendarEvent = event => {
-        // Evita exibir duas vezes o mesmo lançamento quando houver registros duplicados.
-        const key = [
-          event.type,
-          event.day,
-          String(event.name || '').trim().toLocaleLowerCase('pt-BR'),
-          Number(event.value).toFixed(2)
-        ].join('|');
-        if (eventKeys.has(key)) return;
-        eventKeys.add(key);
+        if (event.id !== null && event.id !== undefined && event.id !== '') {
+          const key = event.type + ':' + String(event.id);
+          if (eventKeys.has(key)) return;
+          eventKeys.add(key);
+        }
         events.push(event);
       };
       const month = state.currentMonth;
@@ -1924,7 +1915,7 @@
           ? Number(item.valorParcela || item.valor / (item.parcelas || 1))
           : Number(item.valor);
         addUniqueCalendarEvent({
-          day, type:'expense', name:item.nome, value:amount,
+          id:item.id, day, type:'expense', name:item.nome, value:amount,
           date:new Date(year, month, day)
         });
       });
@@ -1936,7 +1927,7 @@
         const day = date.getDate();
         if (day > daysInMonth) return;
         addUniqueCalendarEvent({
-          day, type:'income', name:item.nome, value:Number(item.valor), date
+          id:item.id, day, type:'income', name:item.nome, value:Number(item.valor), date
         });
       });
 
@@ -2084,7 +2075,7 @@
     }, { passive: true });
 
     function switchTab(tab) {
-      const allowedTabs = ['inicio', 'ganhos', 'despesas', 'perfil'];
+      const allowedTabs = ['inicio', 'ganhos', 'despesas', 'economias', 'perfil'];
       if (!allowedTabs.includes(tab)) return;
       const target = document.getElementById('tab-' + tab);
       const button = document.querySelector('.bottom-nav .nav-item[data-tab="' + tab + '"]');
@@ -2855,7 +2846,9 @@
         ganhos: Array.isArray(cloud.data?.ganhos) ? cloud.data.ganhos : [],
         despesas: Array.isArray(cloud.data?.despesas) ? cloud.data.despesas : [],
         profile: cloud.data?.profile || accountProfile,
-        considerarFeriados: cloud.data?.considerarFeriados === true
+        considerarFeriados: cloud.data?.considerarFeriados === true,
+        savingsBalance: Number(cloud.data?.savingsBalance || 0),
+        savingsMovements: Array.isArray(cloud.data?.savingsMovements) ? cloud.data.savingsMovements : []
       };
       lastCloudUpdatedAt = cloud.updatedAt ? new Date(cloud.updatedAt).getTime() : null;
       cloudSyncReady = false;
@@ -2888,7 +2881,9 @@
             profile: state.profile,
             currentMonth: state.currentMonth,
             currentYear: state.currentYear,
-            considerarFeriados: state.considerarFeriados
+            considerarFeriados: state.considerarFeriados,
+          savingsBalance: Number(state.savingsBalance || 0),
+          savingsMovements: state.savingsMovements || []
           };
           const revisionBeingSaved = cloudLocalRevision;
           cloudWriteInFlight = true;
@@ -2955,7 +2950,9 @@
         if (storageKey) localStorage.setItem(storageKey, JSON.stringify({
           ganhos: state.ganhos, despesas: state.despesas, profile: state.profile,
           currentMonth: state.currentMonth, currentYear: state.currentYear,
-          considerarFeriados: state.considerarFeriados
+          considerarFeriados: state.considerarFeriados,
+          savingsBalance: Number(state.savingsBalance || 0),
+          savingsMovements: state.savingsMovements || []
         }));
         renderAll();
         document.getElementById('cloudSyncStatus').textContent = 'Atualizado em tempo real';
