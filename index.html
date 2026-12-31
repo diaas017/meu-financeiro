@@ -1332,15 +1332,6 @@
         <button class="btn btn-ghost" style="width:100%;margin-top:8px;border:1px solid var(--border)" onclick="signOutAccount()">Sair da conta</button>
       </div>
     </section>
-    <section class="auth-card" id="phoneLinkCard" style="display:none">
-      <h3>Vincular telefone à sua conta</h3>
-      <p class="auth-help">Cadastre e confirme um número para poder entrar por SMS nas próximas vezes. Use o formato internacional, por exemplo +5511999999999. A vinculação será liberada após configurar o serviço SMS.</p>
-      <input class="auth-input" id="profilePhone" type="tel" autocomplete="tel" placeholder="+5511999999999" aria-label="Telefone com código do país" />
-      <button class="btn btn-ghost" style="width:100%;margin-top:6px;border:1px solid var(--border)" onclick="sendPhoneLinkCode()">Enviar código por SMS</button>
-      <input class="auth-input" id="profilePhoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Código de 6 dígitos" aria-label="Código recebido por SMS" />
-      <button class="btn btn-primary" style="width:100%;margin-top:6px" onclick="verifyAndLinkPhone()">Confirmar e vincular telefone</button>
-      <p class="auth-help" id="phoneLinkStatus" aria-live="polite"></p>
-    </section>
     <div class="settings-list">
       <div class="settings-item" onclick="editProfile()">
         <span>Editar perfil</span>
