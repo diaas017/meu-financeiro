@@ -1041,6 +1041,8 @@
     .calendar-dot.income { background:#22c55e; }
     .calendar-legend { display:flex; gap:16px; margin:12px 0 4px; color:var(--text-muted); font-size:.72rem; }
     .calendar-legend span { display:flex; align-items:center; gap:6px; }
+    .calendar-undated-reminder { margin:7px 0 10px; color:var(--text-muted); font-size:.72rem; line-height:1.5; }
+    .calendar-undated-title { color:var(--text); font-weight:700; }
     .calendar-day-key { display:inline-block; width:9px; height:9px; border-radius:3px; }
     .calendar-day-key.workday { background:#3b82f6; }
     .calendar-day-key.weekend, .calendar-day-key.holiday { background:#8b5cf6; }
@@ -1273,8 +1275,8 @@
           <span><i class="calendar-dot expense"></i> Despesa</span>
           <span><i class="calendar-dot income"></i> Ganho</span>
         </div>
+        <div class="calendar-undated-reminder" id="calendarUndatedExpensesReminder" style="display:none"></div>
         <div class="calendar-events" id="calendarEvents"></div>
-        <div class="calendar-note">Despesas variáveis só aparecem no calendário quando você define uma data. Essa data vale apenas para o mês escolhido e não se repete nos meses seguintes.</div>
       </div>
       <div class="chart-card">
         <div class="chart-title">Evolução Mensal</div>
@@ -2085,6 +2087,17 @@
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const today = new Date();
       const events = getCalendarEvents();
+      const undatedVariableExpenses = state.despesas.filter(item =>
+        item.tipo === 'variavel' && !item.data && item.mes === month && item.ano === year
+      );
+      const reminder = document.getElementById('calendarUndatedExpensesReminder');
+      if (reminder) {
+        reminder.style.display = undatedVariableExpenses.length ? 'block' : 'none';
+        reminder.innerHTML = undatedVariableExpenses.length
+          ? '<span class="calendar-undated-title">Lembrete — despesas variáveis sem data:</span> ' +
+            undatedVariableExpenses.map(item => escapeCalendarText(item.nome)).join(', ')
+          : '';
+      }
       const eventDays = new Set(events.map(event => event.day));
 
       if (!selectedCalendarDay || selectedCalendarDay.year !== year || selectedCalendarDay.month !== month) {
