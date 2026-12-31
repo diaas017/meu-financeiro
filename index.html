@@ -1875,6 +1875,19 @@
 
     function getCalendarEvents() {
       const events = [];
+      const eventKeys = new Set();
+      const addUniqueCalendarEvent = event => {
+        // Evita exibir duas vezes o mesmo lançamento quando houver registros duplicados.
+        const key = [
+          event.type,
+          event.day,
+          String(event.name || '').trim().toLocaleLowerCase('pt-BR'),
+          Number(event.value).toFixed(2)
+        ].join('|');
+        if (eventKeys.has(key)) return;
+        eventKeys.add(key);
+        events.push(event);
+      };
       const month = state.currentMonth;
       const year = state.currentYear;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -1890,7 +1903,7 @@
         const amount = item.tipo === 'parcelada'
           ? Number(item.valorParcela || item.valor / (item.parcelas || 1))
           : Number(item.valor);
-        events.push({
+        addUniqueCalendarEvent({
           day, type:'expense', name:item.nome, value:amount,
           date:new Date(year, month, day)
         });
@@ -1902,7 +1915,7 @@
         if (!date) return;
         const day = date.getDate();
         if (day > daysInMonth) return;
-        events.push({
+        addUniqueCalendarEvent({
           day, type:'income', name:item.nome, value:Number(item.valor), date
         });
       });
