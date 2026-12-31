@@ -665,8 +665,30 @@
       from { transform: translateY(100%); }
       to { transform: translateY(0); }
     }
-    /* Edição de perfil: painel arredondado e campos contínuos */
-    .modal-overlay.profile-edit-overlay { align-items:center; padding:16px; }
+    /* Edição de perfil: painel fixo, sem rolagem da página ao fundo. */
+    body.profile-edit-locked {
+      position:fixed;
+      width:100%;
+      overflow:hidden;
+      overscroll-behavior:none;
+    }
+    .modal-overlay.profile-edit-overlay {
+      position:fixed;
+      inset:0;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      overflow:hidden;
+      overscroll-behavior:contain;
+      touch-action:none;
+    }
+    .modal-overlay.profile-edit-overlay .profile-edit-modal {
+      position:relative;
+      flex:0 1 auto;
+      touch-action:pan-y;
+      overscroll-behavior:contain;
+      -webkit-overflow-scrolling:touch;
+    }
     .modal.profile-edit-modal {
       width:min(100%,560px);
       max-height:calc(100dvh - 32px);
@@ -687,7 +709,7 @@
     .profile-edit-modal .modal-actions { position:sticky; bottom:-24px; margin:22px -24px -24px; padding:14px 24px 24px; background:var(--bg-card); border-top:1px solid var(--border); border-radius:0 0 30px 30px; }
     .profile-edit-modal .btn { min-height:46px; border-radius:16px; }
     @media (max-width:600px) {
-      .modal-overlay.profile-edit-overlay { align-items:center; padding:12px; }
+      .modal-overlay.profile-edit-overlay { align-items:center; justify-content:center; padding:12px; }
       .modal.profile-edit-modal { max-height:calc(100dvh - 24px); padding:20px 16px; border-radius:26px; }
       .profile-edit-modal .modal-header { top:-20px; margin:-20px -16px 20px; padding:18px 16px 12px; border-radius:26px 26px 0 0; }
       .profile-edit-modal .modal-actions { bottom:-20px; margin:20px -16px -20px; padding:12px 16px 20px; }
@@ -2223,8 +2245,14 @@
 
     function closeModal(e) {
       if (e && e.target !== document.getElementById('modalOverlay') && e.type === 'click') return;
+      const wasProfileEdit = document.getElementById('modalOverlay').classList.contains('profile-edit-overlay');
       document.getElementById('modalOverlay').classList.remove('open', 'profile-edit-overlay');
       document.querySelector('.modal')?.classList.remove('profile-edit-modal');
+      if (wasProfileEdit) {
+        document.body.classList.remove('profile-edit-locked');
+        document.body.style.top = '';
+        window.scrollTo(0, profileEditScrollY);
+      }
       editingId = null;
       modalType = null;
     }
@@ -2828,8 +2856,12 @@
       restoreAuthSession().catch(showAuthError);
     });
 
+    let profileEditScrollY = 0;
     function editProfile() {
       const p = state.profile || {};
+      profileEditScrollY = window.scrollY || window.pageYOffset || 0;
+      document.body.style.top = '-' + profileEditScrollY + 'px';
+      document.body.classList.add('profile-edit-locked');
       document.getElementById('modalTitle').textContent = 'Editar perfil';
       document.getElementById('modalOverlay').classList.add('profile-edit-overlay');
       document.querySelector('.modal')?.classList.add('profile-edit-modal');
