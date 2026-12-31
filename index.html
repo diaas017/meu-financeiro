@@ -1909,6 +1909,41 @@
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       return today > finalDate;
     }
+    function renderExpenseCard(d, completed = false) {
+      const badge = d.tipo === 'parcelada' ? '<span class="badge badge-installment">Parcela</span>' :
+                    d.tipo === 'fixa' ? '<span class="badge badge-fixed">Fixa</span>' :
+                    '<span class="badge badge-variable">Variável</span>';
+      const details = [
+        d.categoria ? 'Categoria: ' + d.categoria : '',
+        d.data ? 'Data: ' + new Date(d.data + 'T12:00:00').toLocaleDateString('pt-BR') : 'Sem data definida',
+        d.tipo === 'parcelada' ? 'Parcelas: ' + d.parcelas : '',
+        d.tipo === 'parcelada' ? 'Valor total: ' + formatMoney(d.valorTotal || d.valor * (d.parcelas || 1)) : '',
+        d.automatico ? 'Desconto automático do vale-transporte.' : ''
+      ].filter(Boolean);
+      return `
+        <details class="list-item expense-expand-card" style="display:block;padding:0;overflow:hidden">
+          <summary style="display:flex;align-items:center;gap:10px;padding:13px;cursor:pointer;list-style:none">
+            <div class="item-icon" style="background:rgba(96,165,250,0.12);flex:0 0 auto">${renderExpenseIcon(d.icone, d.categoria, d.nome)}</div>
+            <div class="item-info" style="min-width:0;flex:1">
+              <div class="item-name">${d.nome} ${badge}</div>
+              <div class="item-meta">${d.categoria || 'Despesa'}</div>
+            </div>
+            <div class="item-value ${completed ? '' : 'negative'}" style="flex:0 0 auto">${formatMoney(d.valor)}${d.tipo === 'parcelada' ? '<small style="display:block;font-size:.68rem;color:var(--text-muted);font-weight:400">por parcela</small>' : ''}</div>
+            <span aria-hidden="true" style="color:var(--text-muted);font-size:.8rem;padding-left:3px">⌄</span>
+          </summary>
+          <div style="padding:0 13px 13px 58px">
+            <div class="item-meta" style="line-height:1.7;margin-bottom:10px">${details.join(' · ')}</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              ${d.automatico ? '' : `
+                <button class="icon-btn" aria-label="Editar despesa" title="Editar" onclick="editDespesa('${d.id}')"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <button class="btn btn-ghost" style="padding:6px 11px;font-size:.72rem;min-height:30px" onclick="toggleExpenseCompleted('${d.id}')">${completed ? 'Reabrir' : 'Concluir'}</button>
+                <button class="icon-btn" aria-label="Excluir despesa" title="Excluir" onclick="deleteDespesa('${d.id}')">🗑️</button>
+              `}
+            </div>
+          </div>
+        </details>`;
+    }
+
     function renderDespesas() {
       const list = document.getElementById('despesasList');
       const items = getDespesasMes().filter(d => !isInstallmentCompleted(d));
@@ -1916,23 +1951,7 @@
         list.innerHTML = `<div class="empty-state"><div style="font-size:2rem">🧾</div><p>Nenhuma despesa neste mês</p></div>`;
         return;
       }
-      list.innerHTML = items.map(d => {
-        const badge = d.tipo === 'parcelada' ? '<span class="badge badge-installment">Parcela</span>' :
-                      d.tipo === 'fixa' ? '<span class="badge badge-fixed">Fixa</span>' :
-                      '<span class="badge badge-variable">Variável</span>';
-        return `
-        <div class="list-item">
-          <div class="item-icon" style="background:rgba(96,165,250,0.12)">${renderExpenseIcon(d.icone, d.categoria, d.nome)}</div>
-          <div class="item-info">
-            <div class="item-name">${d.nome} ${badge}</div>
-            <div class="item-meta">${d.categoria}${d.data ? ' · ' + d.data : ''}${d.tipo === 'parcelada' ? ' · Total: ' + formatMoney(d.valorTotal || d.valor * (d.parcelas || 1)) : ''}</div>${d.automatico ? '<div class="item-meta" style="color:var(--text-muted)">Desconto automático do VT. O restante do benefício fica livre no saldo.</div>' : ''}</div><div class="item-value negative">${formatMoney(d.valor)}${d.tipo === 'parcelada' ? '<small style="display:block;font-size:.68rem;color:var(--text-muted);font-weight:400">por parcela</small>' : ''}</div>
-          ${d.automatico ? '' : `<div class="item-actions">
-            <button class="btn btn-ghost" style="padding:6px 9px;font-size:.72rem;white-space:nowrap" onclick="toggleExpenseCompleted('${d.id}')">✓ Concluir</button>
-            <button class="icon-btn" onclick="editDespesa('${d.id}')"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-            <button class="icon-btn" onclick="deleteDespesa('${d.id}')">🗑️</button>
-          </div>`}
-        </div>`;
-      }).join('');
+      list.innerHTML = items.map(d => renderExpenseCard(d, false)).join('');
     }
 
     function showExpenseView(view) {
@@ -1944,9 +1963,12 @@
       if (!active) renderCompletedInstallments();
     }
     function renderCompletedInstallments() {
-      const list = document.getElementById('completedExpensesList'); if (!list) return;
+      const list = document.getElementById('completedExpensesList');
+      if (!list) return;
       const items = getDespesasMes(true).filter(d => isExpenseCompletedThisMonth(d) || isInstallmentCompleted(d));
-      list.innerHTML = items.length ? items.map(d => `<div class="list-item"><div class="item-icon">${renderExpenseIcon(d.icone,d.categoria,d.nome)}</div><div class="item-info"><div class="item-name">${d.nome} <span class="badge badge-installment">Concluída</span></div><div class="item-meta">${d.categoria || ''} · ${d.parcelas} parcelas</div></div><div class="item-value">${formatMoney(d.valorTotal || d.valor)}</div><div class="item-actions"><button class="btn btn-ghost" style="padding:6px 9px;font-size:.72rem;white-space:nowrap" onclick="toggleExpenseCompleted('${d.id}')">Reabrir</button><button class="icon-btn" onclick="editDespesa('${d.id}')">✎</button><button class="icon-btn" onclick="deleteDespesa('${d.id}')">🗑️</button></div></div>`).join('') : '<div class="empty-state"><p>Nenhuma despesa concluída neste mês.</p></div>';
+      list.innerHTML = items.length
+        ? items.map(d => renderExpenseCard(d, true)).join('')
+        : '<div class="empty-state"><p>Nenhuma despesa concluída neste mês.</p></div>';
     }
     function renderBalance() {
       const totals = calcTotals();
