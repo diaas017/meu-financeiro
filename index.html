@@ -34,7 +34,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6" />
   <link rel="icon" type="image/svg+xml" href="icon.svg?v=6" />
   
-  <meta name="app-build" content="2026.12.31.01" />
+  <meta name="app-build" content="2026.12.31.02" />
   <title>Meu Financeiro</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
@@ -1494,9 +1494,31 @@
     // Filter by current month/year
     function getGanhosMes() {
       return state.ganhos.filter(g => {
-        if (g.frequencia === 'mensal') return true; // recurring every month for simplicity
+        if (g.frequencia === 'mensal') return true;
         return g.mes === state.currentMonth && g.ano === state.currentYear;
       });
+    }
+
+    function isValeTransporte(item) {
+      return /vale[ -]?transporte|\bvt\b/i.test(String(item?.nome || '').trim());
+    }
+
+    function getVtTransportCost(items = getGanhosMes()) {
+      const vt = items.filter(g => isValeTransporte(g) && g.vtMode === 'used');
+      if (!vt.length) return 0;
+      const days = new Date(state.currentYear, state.currentMonth + 1, 0).getDate();
+      let weekdays = 0;
+      for (let day = 1; day <= days; day++) {
+        const weekday = new Date(state.currentYear, state.currentMonth, day).getDay();
+        if (weekday !== 0 && weekday !== 6) weekdays++;
+      }
+      return weekdays * 10.60;
+    }
+
+    function toggleVtModeField() {
+      const group = document.getElementById('vtModeGroup');
+      const name = document.getElementById('f-nome')?.value || '';
+      if (group) group.style.display = isValeTransporte({ nome: name }) ? '' : 'none';
     }
 
     function getDespesasMes() {
@@ -1521,9 +1543,10 @@
     function calcTotals() {
       const ganhos = getGanhosMes().reduce((s,g) => s + Number(g.valor), 0);
       const despesas = getDespesasMes().reduce((s,d) => s + Number(d.valor), 0);
-      const saldo = ganhos - despesas;
+      const custoTransporte = getVtTransportCost();
+      const saldo = ganhos - despesas - custoTransporte;
       const economizado = Math.max(0, Number(state.savingsBalance || 0));
-      return { ganhos, despesas, saldo, economizado };
+      return { ganhos, despesas, saldo, economizado, custoTransporte };
     }
 
     // ===================== RENDER =====================
@@ -1896,7 +1919,7 @@
         <div class="card full">
           <div class="card-label">Saldo disponível no mês</div>
           <div class="card-value ${totals.saldo >= 0 ? 'positive' : 'negative'}">${formatMoney(totals.saldo)}</div>
-          <small style="color:var(--text-muted)">Total de ganhos menos total de despesas</small>
+          <small style="color:var(--text-muted)">Ganhos menos despesas${totals.custoTransporte > 0 ? ' e transporte (' + formatMoney(totals.custoTransporte) + ')' : ''}</small>
         </div>
         <div class="card">
           <div class="card-label">Ganhos</div>
@@ -2330,7 +2353,15 @@
         body.innerHTML = `
           <div class="form-group">
             <label>Nome</label>
-            <input type="text" id="f-nome" value="${g.nome || ''}" placeholder="Ex: Salário" />
+            <input type="text" id="f-nome" value="${g.nome || ''}" placeholder="Ex: Salário" oninput="toggleVtModeField()" />
+          </div>
+          <div class="form-group" id="vtModeGroup" style="${isValeTransporte(g) ? '' : 'display:none'}">
+            <label>Como usar o vale-transporte?</label>
+            <select id="f-vt-mode">
+              <option value="used" ${g.vtMode === 'used' ? 'selected' : ''}>Dinheiro usado — reservar para transporte</option>
+              <option value="free" ${(!g.vtMode || g.vtMode === 'free') ? 'selected' : ''}>Dinheiro livre — usar o VT como quiser</option>
+            </select>
+            <small style="color:var(--text-muted)">No modo usado, desconta R$ 10,60 por dia de segunda a sexta no mês selecionado.</small>
           </div>
           <div class="form-group">
             <label>Valor (R$)</label>
@@ -2551,6 +2582,7 @@
       const diaUtilRaw = tipoData === 'dia-util' ? document.getElementById('f-dia-util').value : null;
       const diaUtil = diaUtilRaw === 'ultimo' ? 'ultimo' : (diaUtilRaw ? Number(diaUtilRaw) : null);
       const frequencia = document.getElementById('f-freq').value;
+      const vtMode = isValeTransporte({ nome }) ? (document.getElementById('f-vt-mode')?.value || 'free') : null;
       if (!nome || isNaN(valor) || valor <= 0) {
         showToast('Preencha nome e valor válidos');
         return;
@@ -2558,12 +2590,12 @@
       if (editingId) {
         const idx = state.ganhos.findIndex(g => g.id === editingId);
         if (idx >= 0) {
-          state.ganhos[idx] = { ...state.ganhos[idx], nome, valor, data, diaUtil, frequencia, mes: state.currentMonth, ano: state.currentYear };
+          state.ganhos[idx] = { ...state.ganhos[idx], nome, valor, data, diaUtil, frequencia, vtMode, mes: state.currentMonth, ano: state.currentYear };
         }
         showToast('Ganho atualizado');
       } else {
         state.ganhos.push({
-          id: uid(), nome, valor, data, diaUtil, frequencia,
+          id: uid(), nome, valor, data, diaUtil, frequencia, vtMode,
           mes: state.currentMonth, ano: state.currentYear
         });
         showToast('Ganho adicionado');
@@ -3431,7 +3463,7 @@ if ('serviceWorker' in navigator) {
     try {
       // Versão na URL força o iOS a buscar o worker novo, evitando reutilizar
       // uma cópia antiga do script no app instalado.
-      const registration = await navigator.serviceWorker.register('./sw.js?v=16', {
+      const registration = await navigator.serviceWorker.register('./sw.js?v=17', {
         updateViaCache: 'none'
       });
       console.log('Service Worker registrado:', registration.scope);
