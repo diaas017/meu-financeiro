@@ -688,15 +688,20 @@
       justify-content:center;
       padding:16px;
       overflow:hidden;
+      overflow-x:clip;
       overscroll-behavior:none;
-      /* Permite rolagem vertical somente no painel; o fundo é bloqueado pelo listener. */
-      touch-action:pan-y;
+      /* Permite somente gesto vertical; impede deslocamento lateral do painel. */
+      touch-action:pan-y pinch-zoom;
       contain:strict;
     }
     .modal-overlay.profile-edit-overlay .profile-edit-modal {
       position:relative;
+      left:0;
+      right:0;
       flex:0 1 auto;
-      touch-action:pan-y;
+      max-width:100%;
+      transform:translateX(0) !important;
+      touch-action:pan-y pinch-zoom;
       overscroll-behavior:contain;
       -webkit-overflow-scrolling:touch;
     }
@@ -2896,9 +2901,19 @@
     (() => {
       const overlay = document.getElementById('modalOverlay');
       if (!overlay) return;
+      let profileTouchStartX = 0;
+      let profileTouchStartY = 0;
+      overlay.addEventListener('touchstart', event => {
+        if (!overlay.classList.contains('profile-edit-overlay') || !event.touches.length) return;
+        profileTouchStartX = event.touches[0].clientX;
+        profileTouchStartY = event.touches[0].clientY;
+      }, { passive:true, capture:true });
       overlay.addEventListener('touchmove', event => {
-        if (!overlay.classList.contains('profile-edit-overlay')) return;
-        if (!event.target.closest('.profile-edit-modal')) {
+        if (!overlay.classList.contains('profile-edit-overlay') || !event.touches.length) return;
+        const dx = event.touches[0].clientX - profileTouchStartX;
+        const dy = event.touches[0].clientY - profileTouchStartY;
+        const outsidePanel = !event.target.closest('.profile-edit-modal');
+        if (outsidePanel || Math.abs(dx) > Math.abs(dy)) {
           event.preventDefault();
           event.stopPropagation();
         }
