@@ -1825,6 +1825,8 @@
     }
 
     function isInstallmentCompleted(d, now = new Date()) {
+      // Array.filter passa o índice como segundo argumento; só aceitar Date aqui.
+      if (!(now instanceof Date)) now = new Date();
       if (d.tipo !== 'parcelada' || !Number(d.parcelas) || !d.data) return false;
       const startDate = new Date(d.data + 'T12:00:00');
       if (Number.isNaN(startDate.getTime())) return false;
